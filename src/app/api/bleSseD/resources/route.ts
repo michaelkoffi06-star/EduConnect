@@ -1,10 +1,12 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { objectExists, resourceKey, extFromMime, BUCKET_PHOTOS, photoPublicUrl } from '@/lib/r2';
+import { uploadedFileError, resourceKey, extFromMime, BUCKET_PHOTOS, photoPublicUrl, MAX_LIBRARY_BYTES } from '@/lib/r2';
 import type { ResourceType, AcademicLevel } from '@prisma/client';
 import { requireRole } from '@/lib/admin-permissions';
 import { publicResourceSelect, toPublicResource, resourceSlug, normalizeExternalUrl } from '@/lib/library';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // GET /api/bleSseD/resources — protégé par le middleware (voir §7bis)
 export async function GET(request: NextRequest) {
@@ -53,10 +55,14 @@ export async function POST(req: NextRequest) {
       if (!resourceId || !contentType) {
         return NextResponse.json({ error: 'Fichier manquant pour ce type de ressource.' }, { status: 400 });
       }
+      if (!UUID_RE.test(resourceId)) {
+        return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 });
+      }
+      // Fichier arrivé et pas plus lourd que prévu (un fichier trop lourd est supprimé de R2)
       const key = resourceKey(resourceId, extFromMime(contentType));
-      const exists = await objectExists(BUCKET_PHOTOS, key);
-      if (!exists) {
-        return NextResponse.json({ error: "L'upload du fichier n'a pas fini. Réessaie." }, { status: 400 });
+      const fileError = await uploadedFileError(BUCKET_PHOTOS, key, MAX_LIBRARY_BYTES, 'du fichier');
+      if (fileError) {
+        return NextResponse.json({ error: fileError }, { status: 400 });
       }
       fileUrl = photoPublicUrl(key);
     }
@@ -69,7 +75,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const id = resourceId || crypto.randomUUID();
+    const id = UUID_RE.test(resourceId || '') ? resourceId : crypto.randomUUID();
 
     const resource = await prisma.resource.create({
       data: {

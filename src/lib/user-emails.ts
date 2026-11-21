@@ -224,3 +224,25 @@ export function sendEnglishPaymentDeclaredAlert(learner: string, planLabel: stri
      </div>`
   );
 }
+
+// Alerte : le mot de passe d'un super-admin vient d'être réinitialisé avec la clé de secours
+// (ADMIN_RECOVERY_KEY). Si ce n'est pas toi, la clé a fuité : la changer tout de suite (§7quatervicies).
+export function sendAdminRecoveryAlert(username: string, ip: string) {
+  const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+  if (!to) {
+    console.error("ADMIN_NOTIFICATION_EMAIL n'est pas défini : alerte de récupération admin non envoyée.");
+    return Promise.resolve(false);
+  }
+  const when = new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan' });
+  return send(
+    to,
+    'Alerte sécurité : mot de passe super-admin réinitialisé',
+    `<div style="font-family: sans-serif; padding: 20px; color: #333;">
+       <h2 style="color: #b42318;">Mot de passe super-admin réinitialisé</h2>
+       <p>Le mot de passe du compte <strong>${escapeHtml(username)}</strong> vient d'être changé avec la clé de secours.</p>
+       <p><strong>Date :</strong> ${escapeHtml(when)} (heure d'Abidjan) · <strong>Adresse IP :</strong> ${escapeHtml(ip)}</p>
+       <p>Toutes les sessions ouvertes sur ce compte ont été fermées.</p>
+       <p><strong>Si ce n'est pas toi</strong> : change immédiatement ADMIN_RECOVERY_KEY (sur Vercel et dans .env), puis le mot de passe du compte.</p>
+     </div>`
+  );
+}

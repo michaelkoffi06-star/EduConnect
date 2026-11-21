@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { BUCKET_PRIVATE, correctionKey, deleteFromR2, extFromMime, objectExists } from '@/lib/r2';
+import { BUCKET_PRIVATE, correctionKey, deleteFromR2, extFromMime, uploadedFileError, MAX_LIBRARY_BYTES } from '@/lib/r2';
 import { requireRole } from '@/lib/admin-permissions';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,8 +28,10 @@ export async function POST(req: NextRequest) {
     }
 
     const fileExt = extFromMime(contentType);
-    if (!(await objectExists(BUCKET_PRIVATE, correctionKey(correctionId, fileExt)))) {
-      return NextResponse.json({ error: "L'upload du fichier n'a pas fini. Réessaie." }, { status: 400 });
+    // Fichier arrivé et pas plus lourd que prévu (un fichier trop lourd est supprimé de R2, §7quatervicies)
+    const fileError = await uploadedFileError(BUCKET_PRIVATE, correctionKey(correctionId, fileExt), MAX_LIBRARY_BYTES, 'du corrigé');
+    if (fileError) {
+      return NextResponse.json({ error: fileError }, { status: 400 });
     }
 
     if (resource.correction) {

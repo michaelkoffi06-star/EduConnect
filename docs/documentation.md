@@ -242,7 +242,7 @@ RESEND_API_KEY=
 ADMIN_NOTIFICATION_EMAIL=
 ADMIN_SESSION_SECRET=       # voir §7bis
 USER_SESSION_SECRET=        # optionnel, voir §7quindecies (à défaut, ADMIN_SESSION_SECRET est utilisé)
-ADMIN_RECOVERY_KEY=         # voir §7terdecies — jamais partagé en clair, y compris ici
+ADMIN_RECOVERY_KEY=         # voir §7terdecies et §7quatervicies — 32 caractères minimum, jamais partagé en clair, y compris ici
 R2_ACCOUNT_ID=              # voir §7ter
 R2_ACCESS_KEY_ID=           # voir §7ter
 R2_SECRET_ACCESS_KEY=       # voir §7ter
@@ -538,7 +538,7 @@ GET/POST /api/bleSseD/admin-users        # liste / création
 PATCH/DELETE /api/bleSseD/admin-users/[id]  # modification / suppression
 ```
 
-**Mot de passe oublié (SUPER_ADMIN uniquement)** : depuis `/bleSseD/login`, un lien "Mot de passe oublié ?" bascule vers un formulaire demandant l'identifiant, une **clé de récupération** (`ADMIN_RECOVERY_KEY`, secret stocké en variable d'environnement — en local dans `.env` et sur Vercel, **jamais partagé en clair, y compris dans cette documentation**), et un nouveau mot de passe. La comparaison de la clé se fait en temps constant (`timingSafeEqual`) pour éviter les attaques par mesure de temps.
+**Mot de passe oublié (SUPER_ADMIN uniquement)** : depuis `/bleSseD/login`, un lien "Mot de passe oublié ?" bascule vers un formulaire demandant l'identifiant, une **clé de récupération** (`ADMIN_RECOVERY_KEY`, secret stocké en variable d'environnement — en local dans `.env` et sur Vercel, **jamais partagé en clair, y compris dans cette documentation**), et un nouveau mot de passe. La comparaison de la clé se fait en temps constant (`timingSafeEqual`) pour éviter les attaques par mesure de temps. Depuis novembre 2026 : clé de 32 caractères minimum, limite globale d'essais et email d'alerte à chaque réinitialisation (§7quatervicies).
 ```
 POST /api/bleSseD/forgot-password   # vérifie identifiant + ADMIN_RECOVERY_KEY, réinitialise le mot de passe si le compte est SUPER_ADMIN
 ```
@@ -878,6 +878,24 @@ Branche `refonte-accueil`. L'accueil ne présentait presque que la mise en relat
 
 **Points laissés en l'état (hors périmètre)** : le bouton de `AppWaitlistForm` garde un texte blanc sur doré (contraste 2,7), à corriger avec la page `/anglais-technique` ; pas de page « mentions légales » (seulement la confidentialité) ; menu ☰ unique à toutes les tailles (`SiteHeader`, commun à tout le site) ; ancien code `MarketingStyles.tsx`, `public/marketing/css|js` inutilisé (garder `public/marketing/images/`, qui contient les logos).
 
+## 7quatervicies. Sécurité : audit de l'administration de novembre 2026
+
+Branche `securite-admin`. Revue en lecture seule du middleware, des 41 routes `/api/bleSseD/**`, des pages `/bleSseD`, `/pedagogie`, `/administratif` et du flux de récupération. **Aucune faille critique ni élevée** ; les corrections du §7sedecies sont toutes en place (rôles vérifiés par `await requireRole` sur chaque route, en-tête `x-admin-role` écrasé par le middleware, cookies HttpOnly/Secure/SameSite signés, `sessionVersion`, `editToken` jamais renvoyé, aucun `error.message` envoyé au navigateur). Trois points corrigés :
+
+**1. Clé de secours** (`forgot-password/route.ts`). Le nombre d'essais n'était limité que **par adresse IP** (5 par quart d'heure) : un attaquant qui change d'IP sans arrêt pouvait essayer des clés sans fin, et rien ne prévenait d'une réinitialisation.
+- **Limite globale** en plus de la limite par IP : 20 échecs par heure toutes IP confondues (compteur `recover:global` de `startAttempt`). Contrepartie : si quelqu'un épuise cette limite, la récupération légitime attend une heure (en dernier recours, le mot de passe se change aussi en base avec `create-admin-user.js`).
+- **Clé de 32 caractères minimum** : plus courte (ou absente), la route refuse toute récupération et l'écrit dans les journaux Vercel. Générer une clé : `openssl rand -base64 32`, à mettre dans `.env` **et** sur Vercel.
+- **Email d'alerte** à `ADMIN_NOTIFICATION_EMAIL` à chaque réinitialisation réussie (`sendAdminRecoveryAlert` de `src/lib/user-emails.ts` : compte, date, adresse IP). Une alerte qu'on n'attendait pas = la clé a fuité : la changer tout de suite.
+
+**2. Envois de fichiers de l'équipe** (bibliothèque et corrigés : `resources/presign`, `resources`, `corrections/presign`, `corrections`). Contrairement aux envois publics, aucune taille maximale n'était imposée et `resourceId` n'était pas vérifié (nom de fichier libre dans le bucket public, et possibilité d'écraser le fichier d'une ressource existante). Désormais, comme pour les envois publics (§7sedecies) :
+- identifiant au format UUID et **pas encore utilisé** (une URL d'envoi n'est jamais délivrée pour un fichier existant) ;
+- **taille signée** dans l'URL (`ContentLength`, `MAX_LIBRARY_BYTES` = 10 Mo, la valeur déjà annoncée par le formulaire), puis **revérifiée** à la création avec `uploadedFileError()` (un fichier trop lourd est supprimé de R2) ;
+- `LibraryManager` envoie la taille du fichier et refuse d'emblée un fichier de plus de 10 Mo.
+
+**3. Identifiant d'un compte admin** (`admin-users/route.ts`). À la création, l'identifiant était enregistré avec ses éventuels espaces au début ou à la fin, et la connexion (qui cherche l'identifiant exact) échouait ensuite. Il est maintenant nettoyé (`trim()`) et doit faire de 1 à 50 caractères, comme à la modification.
+
+**Points restants de l'audit** (gravité moyenne ou faible, voir §9.3) : journal des consultations des CNI/CV et en-têtes `Cache-Control: no-store` sur `instructors/[id]/document` ; course possible sur le dernier SUPER_ADMIN (`admin-users/[id]`) ; compteurs de connexion à préfixer (`login-admin:`, `login-team:`, `recover:`), limite par identifiant, refus si la base est en panne ; limitation des essais sur le mot de passe actuel dans `/api/account` ; scrypt calculé même pour un identifiant inconnu (temps de réponse) ; déconnexion qui invalide la session côté serveur ; contrôle `Origin` sur les requêtes qui modifient ; liens des annonces d'anglais limités au site ; emails des auteurs du forum masqués au rôle PEDAGOGIE ; bornes de longueur et de format sur quelques champs admin (contrats, ressources, chapitres) ; `mailto:` encodés dans les panneaux admin.
+
 ---
 
 ## 8. Historique de conception (pour contexte)
@@ -940,6 +958,8 @@ Michaël a ensuite annoncé une application mobile d'anglais technique pour fév
 
 La page d'accueil a ensuite été entièrement refondue (§7tervicies, branche `refonte-accueil`) : services en grille, section dédiée à l'anglais technique avec un extrait audio, application de février 2027 et sa liste d'attente, nouvelles couleurs en jetons mesurés sur le logo, contrastes corrigés.
 
+Un audit de sécurité de l'administration a suivi (§7quatervicies, branche `securite-admin`) : aucune faille grave ; clé de secours renforcée (limite globale, 32 caractères, alerte email), taille des fichiers de l'équipe signée et revérifiée, identifiants admin nettoyés.
+
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 
 ---
@@ -962,6 +982,8 @@ Fonctionnalités identifiées comme nécessaires au bon fonctionnement et à la 
 - **Suites de la refonte de l'accueil** (§7tervicies) : contraste du bouton de `AppWaitlistForm` (texte bleu nuit sur doré), liens principaux visibles sur ordinateur dans `SiteHeader` (touche tout le site), page « mentions légales », suppression du code mort `MarketingStyles.tsx` et `public/marketing/css|js`, police Geist étendue aux autres pages.
 
 ### 9.3 Gestion (côté admin)
+
+- **Suites de l'audit de l'administration** (§7quatervicies, « Points restants ») : en priorité le journal des consultations des CNI/CV, puis la course sur le dernier SUPER_ADMIN, les compteurs de connexion et les emails du forum visibles par PEDAGOGIE.
 
 - **Anglais technique** (§7novodecies, §7duovicies) : étape 4 de la progression (chapitres 2+ servis par une page qui vérifie la progression), test de positionnement ; servir les chapitres payants aux abonnés actifs (R2 privé, URL signée, filigrane), brancher un agrégateur de paiement (CinetPay, Kkiapay…) pour activer les abonnements sans validation manuelle, fixer les prix après le test du groupe pilote. Application mobile (février 2027, §7duovicies) : prévenir la liste d'attente à la sortie (renseigner `notifiedAt`), servir les mêmes chapitres et la même progression que le site.
 

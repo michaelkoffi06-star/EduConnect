@@ -33,8 +33,11 @@ export async function POST(request: NextRequest) {
     if (!['SUPER_ADMIN', 'PEDAGOGIE', 'ADMINISTRATIF'].includes(role)) {
       return NextResponse.json({ error: 'Rôle invalide.' }, { status: 400 });
     }
-    if (typeof username !== 'string' || username.trim().length > 50) {
-      return NextResponse.json({ error: 'Identifiant invalide (50 caractères maximum).' }, { status: 400 });
+    // Identifiant enregistré sans espaces au début ni à la fin : sinon la connexion, qui cherche
+    // l'identifiant exact, échoue pour « michael » tapé sans espace (audit de novembre 2026, §7quatervicies)
+    const cleanUsername = typeof username === 'string' ? username.trim() : '';
+    if (!cleanUsername || cleanUsername.length > 50) {
+      return NextResponse.json({ error: 'Identifiant invalide (1 à 50 caractères).' }, { status: 400 });
     }
     const pwdError = adminPasswordError(password);
     if (pwdError) {
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
 
     const passwordHash = await hashPassword(password);
     const user = await prisma.adminUser.create({
-      data: { username, passwordHash, role },
+      data: { username: cleanUsername, passwordHash, role },
       select: { id: true, username: true, role: true, createdAt: true },
     });
 

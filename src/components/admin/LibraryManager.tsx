@@ -38,7 +38,10 @@ interface Resource {
   correction: { id: string; fileExt: string } | null;
 }
 
-const TYPE_LABELS: Record<ResType, string> = { DOCUMENT: 'Document', VIDEO: 'Vidéo', EXERCICE: 'Exercice', LIEN: 'Lien' };
+// Même limite que MAX_LIBRARY_BYTES de src/lib/r2.ts (non importable ici : r2.ts est réservé au serveur)
+const MAX_LIBRARY_FILE_BYTES = 10 * 1024 * 1024;
+
+const TYPE_LABELS: Record<ResType, string> ={ DOCUMENT: 'Document', VIDEO: 'Vidéo', EXERCICE: 'Exercice', LIEN: 'Lien' };
 const LEVEL_LABELS: Record<Level, string> = { PRIMAIRE: 'Primaire', COLLEGE: 'Collège', LYCEE: 'Lycée', ALL: 'Tous niveaux' };
 
 const card = 'bg-[#112240] rounded-2xl border border-[#2a4a6e] p-5';
@@ -251,6 +254,10 @@ export default function LibraryManager({
       setResFormError('Un fichier est requis pour ce type de ressource.');
       return;
     }
+    if (needsFile && resFile && resFile.size > MAX_LIBRARY_FILE_BYTES) {
+      setResFormError('Fichier trop volumineux (10 Mo maximum).');
+      return;
+    }
     if (needsUrl && !resExternalUrl.trim()) {
       setResFormError('Une URL est requise pour ce type de ressource.');
       return;
@@ -262,7 +269,7 @@ export default function LibraryManager({
         const presignRes = await fetch('/api/bleSseD/resources/presign', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ resourceId, contentType: resFile.type }),
+          body: JSON.stringify({ resourceId, contentType: resFile.type, size: resFile.size }),
         });
         const presignData = await presignRes.json();
         if (!presignRes.ok) throw new Error(presignData.error || 'Échec de la présignature.');
@@ -330,6 +337,10 @@ export default function LibraryManager({
       setError('Corrigé : fichier PDF, JPEG ou PNG uniquement.');
       return;
     }
+    if (file.size > MAX_LIBRARY_FILE_BYTES) {
+      setError('Corrigé trop volumineux (10 Mo maximum).');
+      return;
+    }
     setBusyId(r.id);
     setError('');
     try {
@@ -337,7 +348,7 @@ export default function LibraryManager({
       const presignRes = await fetch('/api/bleSseD/corrections/presign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ correctionId, contentType: file.type }),
+        body: JSON.stringify({ correctionId, contentType: file.type, size: file.size }),
       });
       const presignData = await presignRes.json();
       if (!presignRes.ok) throw new Error(presignData.error || 'Échec de la présignature.');

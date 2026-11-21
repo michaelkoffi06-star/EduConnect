@@ -92,7 +92,8 @@ bloquant (`next build` ne lance pas le lint), ne pas chercher à tout corriger a
   seul l'instructeur le reçoit (email, « Mon compte »).
 - Limites de tentatives : `startAttempt()` / `rateLimit()` (enregistrer **puis** compter), jamais un
   `count` suivi d'un `create`. Mot de passe d'un compte admin : `adminPasswordError()` (12 car. min.).
-- Audit de sécurité et corrections : §7sedecies.
+- Audits de sécurité et corrections : §7sedecies (octobre 2026), §7quatervicies (administration, novembre 2026).
+  Envoi de fichier par l'équipe : mêmes règles que les envois publics (taille signée et revérifiée).
 
 ## Architecture et conventions
 

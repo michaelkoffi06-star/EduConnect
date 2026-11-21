@@ -137,6 +137,8 @@ export async function objectSize(bucket: string, key: string): Promise<number | 
 // Tailles maximales des fichiers envoyés par les instructeurs (mêmes valeurs que les formulaires)
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const MAX_DOC_BYTES = 10 * 1024 * 1024;
+// Fichiers de la bibliothèque et corrigés envoyés par l'équipe (même valeur que le formulaire, §7quatervicies)
+export const MAX_LIBRARY_BYTES = 10 * 1024 * 1024;
 
 // Fichiers d'une inscription d'instructeur pas encore finalisée : "pending/<instructorId>/<kind>.<ext>",
 // TOUJOURS dans le bucket PRIVÉ. Ils ne sont copiés vers leur emplacement définitif (photo publique,
