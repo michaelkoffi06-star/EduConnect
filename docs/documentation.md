@@ -738,7 +738,7 @@ Nouvelle revue indépendante après la mise en ligne de la première. Pas de fai
 
 **13. Envois de l'inscription instructeur.** On pouvait obtenir des URL d'envoi sans jamais finir l'inscription, et la photo arrivait directement dans le bucket **public**. Désormais tout arrive dans `pending/<id>/` du bucket **privé** (`pendingKey()`), et n'est déplacé vers l'emplacement définitif (`moveObject()`) qu'à la création de la fiche ; en cas d'échec de la création, les fichiers déplacés sont supprimés. **Règle de cycle de vie R2 à créer une fois** (tableau de bord Cloudflare → R2 → bucket privé → Settings → Object lifecycle rules) : préfixe `pending/`, suppression après 1 jour.
 
-**Reste à traiter (faible)** : l'inscription d'un compte révèle si un email est déjà inscrit (et le temps de réponse de la connexion aussi) ; la déconnexion n'invalide pas le cookie (seulement effacé du navigateur) ; vérification du mot de passe actuel sans limite ; pas de contrôle de l'en-tête `Origin` sur les requêtes POST ; comptes non confirmés jamais purgés (un email peut être « squatté ») ; coût scrypt par défaut ; signalements du forum sans limite, sujet signalé supprimable par son auteur ; `PATCH /api/instructors/edit/[token]` sans longueurs maximales ; pas d'en-têtes de sécurité (CSP, X-Frame-Options) ; `robots.txt` cite `/bleSseD` ; `nodemailer` installé mais inutilisé.
+**Reste à traiter (faible)** : l'inscription d'un compte révèle si un email est déjà inscrit (et le temps de réponse de la connexion aussi) ; la déconnexion n'invalide pas le cookie (seulement effacé du navigateur) ; vérification du mot de passe actuel sans limite ; pas de contrôle de l'en-tête `Origin` sur les requêtes POST ; comptes non confirmés jamais purgés (un email peut être « squatté ») ; coût scrypt par défaut ; signalements du forum sans limite, sujet signalé supprimable par son auteur ; `PATCH /api/instructors/edit/[token]` sans longueurs maximales ; pas d'en-têtes de sécurité (CSP, X-Frame-Options) ; `robots.txt` cite `/bleSseD` ; ~~`nodemailer` installé mais inutilisé~~ (désinstallé, §7quinvicies).
 
 ---
 
@@ -896,6 +896,18 @@ Branche `securite-admin`. Revue en lecture seule du middleware, des 41 routes `/
 
 **Points restants de l'audit** (gravité moyenne ou faible, voir §9.3) : journal des consultations des CNI/CV et en-têtes `Cache-Control: no-store` sur `instructors/[id]/document` ; course possible sur le dernier SUPER_ADMIN (`admin-users/[id]`) ; compteurs de connexion à préfixer (`login-admin:`, `login-team:`, `recover:`), limite par identifiant, refus si la base est en panne ; limitation des essais sur le mot de passe actuel dans `/api/account` ; scrypt calculé même pour un identifiant inconnu (temps de réponse) ; déconnexion qui invalide la session côté serveur ; contrôle `Origin` sur les requêtes qui modifient ; liens des annonces d'anglais limités au site ; emails des auteurs du forum masqués au rôle PEDAGOGIE ; bornes de longueur et de format sur quelques champs admin (contrats, ressources, chapitres) ; `mailto:` encodés dans les panneaux admin.
 
+## 7quinvicies. Mise à jour des dépendances (novembre 2026)
+
+Branche `maj-dependances`, après un `npm audit` qui signalait 29 alertes (1 critique, 15 élevées, 13 moyennes). Tri fait selon ce qui tourne **en production** (reçoit des requêtes de visiteurs) et ce qui ne sert que sur le PC ou pendant la compilation :
+- **Next.js 16.2.9 → 16.4.6** (critique, en production) : plus de vingt failles corrigées, dont un contournement du middleware avec Turbopack, des exécutions de code à distance dans l'optimisation d'images (`next/image`) et une exposition de cookies HttpOnly sur le runtime Edge (celui du middleware). `eslint-config-next` suit la même version. Version **exacte** dans `package.json` (sans `^`), comme avant : une mise à jour de Next se décide, elle ne doit pas arriver seule.
+- **`nodemailer` et `@types/nodemailer` désinstallés** : aucun fichier ne les utilisait (les emails passent par Resend) ; 14 alertes en moins.
+- **Prisma 7.8.0 → 7.10.1** (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, gardés à la même version comme le recommande Prisma). Aucun changement de schéma : rien à pousser sur Neon.
+- **`npm audit fix`** (sans `--force`) pour les outils de développement (ESLint, Tailwind/PostCSS, browserslist…).
+
+**Restent 3 alertes « élevées »**, toutes dues à `effect`, utilisé par l'outil en ligne de commande Prisma (`@prisma/config`) pour lire `prisma.config.ts`. Il ne tourne jamais en production. Ne **pas** lancer `npm audit fix --force` : il redescendrait Prisma en version 6 et casserait le projet. Attendre une version de Prisma qui embarque `effect` ≥ 3.22.1.
+
+**Avertissement** à garder en tête : les SDK AWS (R2) demanderont **Node 22** à partir de janvier 2027 ; le PC est en Node 20. Passer à Node 22 sur le PC et dans les réglages Vercel (*Settings → Build and Deployment → Node.js Version*).
+
 ---
 
 ## 8. Historique de conception (pour contexte)
@@ -958,7 +970,7 @@ Michaël a ensuite annoncé une application mobile d'anglais technique pour fév
 
 La page d'accueil a ensuite été entièrement refondue (§7tervicies, branche `refonte-accueil`) : services en grille, section dédiée à l'anglais technique avec un extrait audio, application de février 2027 et sa liste d'attente, nouvelles couleurs en jetons mesurés sur le logo, contrastes corrigés.
 
-Un audit de sécurité de l'administration a suivi (§7quatervicies, branche `securite-admin`) : aucune faille grave ; clé de secours renforcée (limite globale, 32 caractères, alerte email), taille des fichiers de l'équipe signée et revérifiée, identifiants admin nettoyés.
+Un audit de sécurité de l'administration a suivi (§7quatervicies, branche `securite-admin`) : aucune faille grave ; clé de secours renforcée (limite globale, 32 caractères, alerte email), taille des fichiers de l'équipe signée et revérifiée, identifiants admin nettoyés. Puis mise à jour des dépendances (§7quinvicies) : Next.js 16.4.6, Prisma 7.10.1, `nodemailer` retiré.
 
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 
@@ -983,6 +995,7 @@ Fonctionnalités identifiées comme nécessaires au bon fonctionnement et à la 
 
 ### 9.3 Gestion (côté admin)
 
+- **Maintenance** (§7quinvicies) : passer à Node 22 avant janvier 2027 (PC et Vercel) ; mettre Prisma à jour quand une version corrige `effect`.
 - **Suites de l'audit de l'administration** (§7quatervicies, « Points restants ») : en priorité le journal des consultations des CNI/CV, puis la course sur le dernier SUPER_ADMIN, les compteurs de connexion et les emails du forum visibles par PEDAGOGIE.
 
 - **Anglais technique** (§7novodecies, §7duovicies) : étape 4 de la progression (chapitres 2+ servis par une page qui vérifie la progression), test de positionnement ; servir les chapitres payants aux abonnés actifs (R2 privé, URL signée, filigrane), brancher un agrégateur de paiement (CinetPay, Kkiapay…) pour activer les abonnements sans validation manuelle, fixer les prix après le test du groupe pilote. Application mobile (février 2027, §7duovicies) : prévenir la liste d'attente à la sortie (renseigner `notifiedAt`), servir les mêmes chapitres et la même progression que le site.
