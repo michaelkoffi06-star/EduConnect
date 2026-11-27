@@ -832,7 +832,7 @@ Branche `progression-anglais` (novembre 2026). Premières étapes du plan valid�
 - une **leçon est validée** à partir de **70 %** de bonnes réponses à ses exercices notés (`passingScore(max)` = 70 % arrondi au supérieur : 5 sur 6). **Seule la première réponse à chaque exercice compte** pendant une visite (la correction affiche la bonne réponse : un second essai serait toujours juste) ; recharger la page permet de recommencer, et seul le meilleur score est gardé ;
 - un **chapitre est terminé** quand toutes ses leçons sont validées, ses cases « Je peux… » cochées (si `selfCheck`), son message écrit au nombre de mots demandé (`messageMinWords`) et son défi joué (si `challenge`) ;
 - **verrous** (`isChapterUnlocked`) : le chapitre 1 est ouvert à tous ; à partir du chapitre 2, il faut un compte (gratuit, n'importe quel type) et avoir terminé le chapitre précédent ; un chapitre terminé reste ouvert pour réviser.
-- La liste des chapitres (`CHAPTERS`, avec ces critères) est dans ce fichier : ajouter un chapitre = ajouter une entrée. Le chapitre 2 y figure déjà avec `href: null` (« bientôt en ligne »).
+- La liste des chapitres (`CHAPTERS`, avec ces critères) est dans ce fichier : ajouter un chapitre = ajouter une entrée. Le chapitre 2 est en ligne depuis le §7sexvicies (10 exercices notés par leçon, donc 7 sur 10 pour valider).
 
 **Données** : `EnglishLessonProgress` (une ligne par compte, chapitre et leçon) et `EnglishChapterProgress` (une ligne par compte et chapitre), voir §4. **Toutes les valeurs ne font que monter** : `src/lib/english-progress.ts` crée la ligne si besoin (`upsert` sans mise à jour), puis fait des mises à jour conditionnelles (`updateMany` « seulement si le nouveau score est plus grand », « seulement si la date n'est pas encore posée »). Deux envois qui arrivent dans le désordre ne peuvent donc ni baisser un score ni retirer une réussite (même principe que `startAttempt`, §7sedecies). Le serveur, et non la page, décide si une leçon ou un chapitre est terminé.
 
@@ -908,6 +908,16 @@ Branche `maj-dependances`, après un `npm audit` qui signalait 29 alertes (1 cri
 
 **Avertissement** à garder en tête : les SDK AWS (R2) demanderont **Node 22** à partir de janvier 2027 ; le PC est en Node 20. Passer à Node 22 sur le PC et dans les réglages Vercel (*Settings → Build and Deployment → Node.js Version*).
 
+## 7sexvicies. Anglais technique : chapitre 2 en ligne
+
+Branche `chapitre-02` (27 novembre 2026). Le chapitre 2, *Building Correct English Sentences* (commun aux deux manuels, A1 → A2, 2 leçons : *Our team's laptops* et *It doesn't work!*, défi *Sentence builder* de 60 secondes), est mis en ligne **gratuitement**, avant que tous ses audios soient enregistrés.
+
+- **Page** : `public/lecons/chapitre-02/index.html`, page autonome comme le chapitre 1 (§7octodecies), `localStorage` préfixe `ec-ch02-`. Personnages du chapitre 2 et suivants : Erica Touré, Fulgence Youl, Ange-Evelyne Guédé (Lagos) et Michael Koffi (organisateur) ; le chapitre 1 garde Aya, Yao, Ngozi et Kwame.
+- **Audios** : `public/lecons/chapitre-02/audio/aNN.mp3` (79 au total, a01–a79). 37 sont en ligne au départ ; les autres boutons restent en pointillés « en cours d'enregistrement » et s'activent dès que leur fichier est déposé (vérification par `HEAD`), sans toucher à la page. Huit répliques sont en voix féminine : a32, a36, a39, a69, a71, a73, a75, a77.
+- **Progression** (§7duovicies) : la page reprend les trois marqueurs et le script du chapitre 1 avec `CHAPTER = 2` : événement `ec-score` (seule la première réponse compte), cases `data-can` (8 « Je peux… »), messages `data-chapter-message` (leçon 1 et leçon 2 : le plus long des deux compte), et le défi joué jusqu'au bout (fin des 60 s) déclenche `ec-challenge`. Dans `CHAPTERS` : 10 exercices notés par leçon, message de 40 mots, défi obligatoire.
+- **Accès** : sur `/anglais-technique`, le chapitre 2 s'ouvre une fois le chapitre 1 terminé, avec un compte gratuit (verrou affiché, §7duovicies). Son adresse directe reste ouverte à tous, comme prévu tant que les chapitres sont dans `public/`.
+- **Nettoyage des audios** : le script du skill (`traiter_audio.py`) coupait parfois un son court au début ou à la fin d'une phrase (le « s » de *storage*, la dernière consonne de *a bit*, *internship*…) : il ne gardait que les passages de voix d'au moins 100 ms. Il garde désormais les sons d'au moins 60 ms situés à moins de 0,35 s de la voix (les clics de bouche, plus courts, restent coupés). Dix audios du chapitre 1 ont été refaits avec ce script : a09, a12, a14, a49, a51, a65, a68, a71, a73, a77.
+
 ---
 
 ## 8. Historique de conception (pour contexte)
@@ -971,6 +981,8 @@ Michaël a ensuite annoncé une application mobile d'anglais technique pour fév
 La page d'accueil a ensuite été entièrement refondue (§7tervicies, branche `refonte-accueil`) : services en grille, section dédiée à l'anglais technique avec un extrait audio, application de février 2027 et sa liste d'attente, nouvelles couleurs en jetons mesurés sur le logo, contrastes corrigés.
 
 Un audit de sécurité de l'administration a suivi (§7quatervicies, branche `securite-admin`) : aucune faille grave ; clé de secours renforcée (limite globale, 32 caractères, alerte email), taille des fichiers de l'équipe signée et revérifiée, identifiants admin nettoyés. Puis mise à jour des dépendances (§7quinvicies) : Next.js 16.4.6, Prisma 7.10.1, `nodemailer` retiré.
+
+Le chapitre 2 a ensuite été mis en ligne gratuitement (§7sexvicies), ses audios ajoutés au fur et à mesure de leur enregistrement ; dix audios du chapitre 1 ont été refaits (consonnes finales coupées par le nettoyage).
 
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 

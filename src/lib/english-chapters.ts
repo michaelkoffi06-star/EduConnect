@@ -48,16 +48,16 @@ export const CHAPTERS: ChapterInfo[] = [
     title: 'Building Correct English Sentences',
     subtitle: 'Construire des phrases correctes pour décrire un système',
     level: 'A1 → A2',
-    lessonsLabel: '2 leçons',
-    href: null, // en ligne dès que ses audios sont enregistrés
+    lessonsLabel: '2 leçons · ≈ 90 min',
+    href: '/lecons/chapitre-02/index.html', // en ligne le 27/11/2026, audios ajoutés au fur et à mesure
     free: true,
     lessons: [
-      { number: 1, title: "Our team's laptops", maxScore: 6 },
-      { number: 2, title: "It doesn't work!", maxScore: 6 },
+      { number: 1, title: "Our team's laptops", maxScore: 10 },
+      { number: 2, title: "It doesn't work!", maxScore: 10 },
     ],
     selfCheck: true,
-    messageMinWords: 30,
-    challenge: true, // défi « Sentence builder »
+    messageMinWords: 40, // message de la leçon 1 (40 à 60 mots) ou de la leçon 2 (40 à 70 mots)
+    challenge: true, // défi « Sentence builder » joué jusqu'au bout (60 s)
   },
 ];
 
