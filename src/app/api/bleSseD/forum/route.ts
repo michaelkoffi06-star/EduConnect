@@ -1,23 +1,27 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireRole } from '@/lib/admin-permissions';
+import { requireRole, getRoleFromHeaders } from '@/lib/admin-permissions';
 
 // Modération du forum (voir §7quindecies) — SUPER_ADMIN et PEDAGOGIE.
-
-const authorForTeam = { select: { firstName: true, lastName: true, email: true, role: true } };
+// Les emails des auteurs et des signaleurs ne sont envoyés qu'au SUPER_ADMIN : la modération
+// n'en a pas besoin, et PEDAGOGIE ne doit voir que ce qui lui sert (§7quatervicies).
 
 // GET /api/bleSseD/forum — signalements à traiter + derniers sujets publiés
 export async function GET(req: NextRequest) {
   const denied = await requireRole(req, ['SUPER_ADMIN', 'PEDAGOGIE']);
   if (denied) return denied;
+  // requireRole() a vérifié le rôle en base ; l'en-tête est cohérent avec lui (un changement de
+  // rôle incrémente sessionVersion, ce qui invalide l'ancienne session).
+  const withEmail = getRoleFromHeaders(req) === 'SUPER_ADMIN';
+  const authorForTeam = { select: { firstName: true, lastName: true, email: withEmail, role: true } };
   try {
     const [reports, threads] = await Promise.all([
       prisma.forumReport.findMany({
         where: { resolved: false },
         orderBy: { createdAt: 'desc' },
         include: {
-          reporter: { select: { firstName: true, lastName: true, email: true } },
+          reporter: { select: { firstName: true, lastName: true, email: withEmail } },
           thread: { select: { id: true, title: true, body: true, space: true, hidden: true, author: authorForTeam } },
           post: { select: { id: true, body: true, hidden: true, author: authorForTeam } },
         },

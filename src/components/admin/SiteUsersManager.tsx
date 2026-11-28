@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { mailtoHref } from '@/lib/mailto';
 
 // Onglet « Utilisateurs du site » du panneau /bleSseD (SUPER_ADMIN) : chiffres des comptes
 // (élèves, parents, instructeurs, apprenants), liste filtrable avec les emails, copie des
@@ -213,7 +214,7 @@ export default function SiteUsersManager() {
                 <tr key={u.id} className="hover:bg-[#0d1f38]/60">
                   <td className="px-4 py-3 text-white whitespace-nowrap">{u.firstName} {u.lastName}</td>
                   <td className="px-4 py-3">
-                    <a href={`mailto:${u.email}`} className="text-[#e0b84a] hover:underline break-all">{u.email}</a>
+                    <a href={mailtoHref(u.email)} className="text-[#e0b84a] hover:underline break-all">{u.email}</a>
                     {!u.emailVerifiedAt && <span className="block text-[11px] text-gray-500">non confirmé</span>}
                   </td>
                   <td className="px-4 py-3">

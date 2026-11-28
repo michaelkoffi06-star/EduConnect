@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import LibraryManager from '@/components/admin/LibraryManager';
 import MarketManager from '@/components/admin/MarketManager';
 import EnglishSubscriptionsManager from '@/components/admin/EnglishSubscriptionsManager';
+import { mailtoHref } from '@/lib/mailto';
 
 interface MatchRequest {
   id: string;
@@ -309,7 +310,7 @@ export default function AdministratifPage() {
                     <tr key={req.id} className="hover:bg-[#0d1f38] transition align-top">
                       <td className="px-4 py-3">
                         <button
-                          onClick={() => window.open(`mailto:${req.studentEmail}`)}
+                          onClick={() => window.open(mailtoHref(req.studentEmail))}
                           className="text-[#c9951a] hover:underline text-left"
                         >
                           {req.studentEmail}

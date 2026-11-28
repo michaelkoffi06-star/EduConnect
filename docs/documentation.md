@@ -114,7 +114,8 @@ src/
 │           ├── instructors/route.ts              # Liste complète (modération) — accès filtré par rôle via requireRole()
 │           ├── instructors/[id]/route.ts         # PATCH statut (APPROVED/SUSPENDED/PENDING)
 │           ├── instructors/[id]/edit-link/route.ts # POST — nouveau lien /modifier-profil envoyé par email à l'instructeur (SUPER_ADMIN, §7sedecies)
-│           ├── instructors/[id]/document/route.ts # Sert CNI/CV (protégé par le middleware)
+│           ├── instructors/[id]/document/route.ts # Sert CNI/CV (protégé par le middleware), chaque ouverture journalisée (§7septvicies)
+│           ├── document-access-logs/route.ts     # Journal des consultations CNI/CV, SUPER_ADMIN (§7septvicies)
 │           ├── instructors/[id]/export/route.ts  # GET — génère et télécharge la fiche CSV d'un instructeur (infos + historique de contrats, voir §7duodecies)
 │           ├── match-requests/route.ts + [id]/    # Gestion des demandes de mise en relation
 │           ├── waitlist/route.ts                 # GET : liste d'attente (SUPER_ADMIN uniquement)
@@ -198,6 +199,7 @@ private-uploads/
 - **`Correction`** — corrigé d'une `Resource` (un seul par ressource, `resourceId` unique) : `fileExt`, compteurs vues/téléchargements. Fichier dans le bucket R2 privé, `corrections/<id>.<ext>`.
 - **`MarketOffer`** + **`MarketOfferStatus`** *(`OPEN`/`FILLED`/`CLOSED`)* — annonce du marché des instructeurs, publiée par l'équipe (matière, niveau, classe, mode, lieu, rythme, rémunération, description — jamais les coordonnées de la famille).
 - **`MarketInterest`** + **`MarketInterestStatus`** *(`PENDING`/`SELECTED`/`DECLINED`)* — un instructeur positionné sur une annonce (unique par annonce et instructeur), avec un message optionnel.
+- **`DocumentAccessLog`** — une ligne par ouverture d'une CNI ou d'un CV d'instructeur : compte admin (`adminId`, `adminUsername` et `adminRole` recopiés), `instructorId`, `documentType` (`cni`/`cv`), `ip`, date. Sans relation, pour survivre à la suppression du compte ou de l'instructeur. §7septvicies.
 - **`ForumThread`** + **`ForumSpace`** *(`QUESTIONS`/`SALLE_DES_PROFS`)*, **`ForumPost`**, **`ForumReport`** — sujets, réponses et signalements du forum ; `hidden` pour la modération, `replyCount` et `lastActivityAt` tenus à jour pour la liste.
 
 Voir `prisma/schema.prisma` pour le détail exact des champs et enums.
@@ -629,7 +631,7 @@ src/lib/user-emails.ts          # Emails : confirmation, mot de passe oublié, i
 src/lib/market.ts, forum.ts     # Validation des annonces, règles d'accès du forum
 src/components/compte/ui.tsx    # Styles et petits composants des pages de comptes, useAccount()
 src/components/forum/shared.tsx # Auteur + badge, dates relatives
-src/components/admin/MarketManager.tsx, ForumModeration.tsx
+src/components/admin/MarketManager.tsx, ForumModeration.tsx, DocumentAccessLog.tsx
 src/app/inscription, connexion, reinitialiser-mot-de-passe, mon-compte, espace-instructeur, forum, forum/[id], bibliotheque/corriges
 src/app/api/compte/**                 # inscription, connexion, deconnexion, moi, confirmer, renvoyer-confirmation, mot-de-passe-oublie, reinitialiser, PATCH profil/mot de passe
 src/app/api/corrections/**            # liste + fichier d'un corrigé (comptes connectés)
@@ -894,7 +896,7 @@ Branche `securite-admin`. Revue en lecture seule du middleware, des 41 routes `/
 
 **3. Identifiant d'un compte admin** (`admin-users/route.ts`). À la création, l'identifiant était enregistré avec ses éventuels espaces au début ou à la fin, et la connexion (qui cherche l'identifiant exact) échouait ensuite. Il est maintenant nettoyé (`trim()`) et doit faire de 1 à 50 caractères, comme à la modification.
 
-**Points restants de l'audit** (gravité moyenne ou faible, voir §9.3) : journal des consultations des CNI/CV et en-têtes `Cache-Control: no-store` sur `instructors/[id]/document` ; course possible sur le dernier SUPER_ADMIN (`admin-users/[id]`) ; compteurs de connexion à préfixer (`login-admin:`, `login-team:`, `recover:`), limite par identifiant, refus si la base est en panne ; limitation des essais sur le mot de passe actuel dans `/api/account` ; scrypt calculé même pour un identifiant inconnu (temps de réponse) ; déconnexion qui invalide la session côté serveur ; contrôle `Origin` sur les requêtes qui modifient ; liens des annonces d'anglais limités au site ; emails des auteurs du forum masqués au rôle PEDAGOGIE ; bornes de longueur et de format sur quelques champs admin (contrats, ressources, chapitres) ; `mailto:` encodés dans les panneaux admin.
+**Points restants de l'audit** (gravité moyenne ou faible, voir §9.3) — *journal des CNI/CV, emails du forum et `mailto:` traités au §7septvicies* : course possible sur le dernier SUPER_ADMIN (`admin-users/[id]`) ; compteurs de connexion à préfixer (`login-admin:`, `login-team:`, `recover:`), limite par identifiant, refus si la base est en panne ; limitation des essais sur le mot de passe actuel dans `/api/account` ; scrypt calculé même pour un identifiant inconnu (temps de réponse) ; déconnexion qui invalide la session côté serveur ; contrôle `Origin` sur les requêtes qui modifient ; liens des annonces d'anglais limités au site ; bornes de longueur et de format sur quelques champs admin (contrats, ressources, chapitres).
 
 ## 7quinvicies. Mise à jour des dépendances (novembre 2026)
 
@@ -917,6 +919,26 @@ Branche `chapitre-02` (27 novembre 2026). Le chapitre 2, *Building Correct Engli
 - **Progression** (§7duovicies) : la page reprend les trois marqueurs et le script du chapitre 1 avec `CHAPTER = 2` : événement `ec-score` (seule la première réponse compte), cases `data-can` (8 « Je peux… »), messages `data-chapter-message` (leçon 1 et leçon 2 : le plus long des deux compte), et le défi joué jusqu'au bout (fin des 60 s) déclenche `ec-challenge`. Dans `CHAPTERS` : 10 exercices notés par leçon, message de 40 mots, défi obligatoire.
 - **Accès** : sur `/anglais-technique`, le chapitre 2 s'ouvre une fois le chapitre 1 terminé, avec un compte gratuit (verrou affiché, §7duovicies). Son adresse directe reste ouverte à tous, comme prévu tant que les chapitres sont dans `public/`.
 - **Nettoyage des audios** : le script du skill (`traiter_audio.py`) coupait parfois un son court au début ou à la fin d'une phrase (le « s » de *storage*, la dernière consonne de *a bit*, *internship*…) : il ne gardait que les passages de voix d'au moins 100 ms. Il garde désormais les sons d'au moins 60 ms situés à moins de 0,35 s de la voix (les clics de bouche, plus courts, restent coupés). Dix audios du chapitre 1 ont été refaits avec ce script : a09, a12, a14, a49, a51, a65, a68, a71, a73, a77.
+
+## 7septvicies. Sécurité : suites de l'audit admin, lot 1 (données sensibles)
+
+Branche `securite-admin-2` (28 novembre 2026). Premier des trois lots des « points restants » du §7quatervicies : ce que l'équipe voit des données personnelles.
+
+**1. Journal des consultations des CNI et CV** (`instructors/[id]/document/route.ts`). Jusqu'ici, rien ne disait qui avait ouvert la pièce d'identité d'un instructeur. Désormais :
+- chaque ouverture écrit une ligne `DocumentAccessLog` (compte, rôle, instructeur, type, IP, date) **avant** d'envoyer le fichier ; si l'écriture échoue, le document n'est pas montré (réponse 503) : pas de consultation sans trace ;
+- le journal n'a **pas de relation** vers `AdminUser` ni `Instructor` : il survit à la suppression d'un compte (l'identifiant est recopié) ;
+- lecture : `GET /api/bleSseD/document-access-logs`, **SUPER_ADMIN seul** (200 dernières lignes), affichée sous la liste des comptes dans l'onglet « Comptes » de `/bleSseD` (`src/components/admin/DocumentAccessLog.tsx`). Une consultation inattendue = un compte de l'équipe peut-être utilisé par quelqu'un d'autre : changer son mot de passe (ce qui incrémente `sessionVersion`).
+
+**2. En-têtes de la route des documents.**
+- `Cache-Control: no-store, private` : ni le navigateur ni un intermédiaire ne gardent de copie d'une pièce d'identité ;
+- `X-Content-Type-Options: nosniff` et **liste blanche des types** (PDF, JPEG, PNG, WebP) : un fichier d'un autre type est servi en téléchargement (`application/octet-stream`, `attachment`), jamais affiché. Un fichier HTML ou SVG déguisé en CNI ne peut donc pas exécuter de script dans le navigateur de l'équipe, sur l'adresse du site ;
+- nom de fichier de `Content-Disposition` réduit à `[A-Za-z0-9_.-]`.
+
+**3. Emails du forum réservés au SUPER_ADMIN** (`forum/route.ts`, `ForumModeration.tsx`). La modération (rôle PEDAGOGIE) recevait les emails des auteurs et des signaleurs, inutiles pour masquer un message. La route ne les envoie plus qu'au SUPER_ADMIN (rôle lu par `getRoleFromHeaders` après `requireRole`) ; l'interface affiche alors seulement le nom et le rôle.
+
+**4. Liens `mailto:` encodés** (`src/lib/mailto.ts`, `mailtoHref()`). Dans `/bleSseD` (demandes, suggestions, liste d'attente), `/administratif` et `SiteUsersManager`, une adresse saisie par un visiteur était collée telle quelle après `mailto:` : `x@y.ci?bcc=autre@z.com&body=…` aurait ajouté un destinataire caché ou un texte au message. `mailtoHref()` encode tout sauf `@`.
+
+**Base** : nouveau modèle ⇒ `npx prisma db push` en local, puis **sur Neon avant la fusion dans `main`** (sinon la consultation d'une CNI renvoie 503 en production).
 
 ---
 
@@ -984,6 +1006,8 @@ Un audit de sécurité de l'administration a suivi (§7quatervicies, branche `se
 
 Le chapitre 2 a ensuite été mis en ligne gratuitement (§7sexvicies), ses audios ajoutés au fur et à mesure de leur enregistrement ; dix audios du chapitre 1 ont été refaits (consonnes finales coupées par le nettoyage).
 
+Les suites de l'audit de l'administration ont commencé par les données sensibles (§7septvicies, branche `securite-admin-2`) : journal des consultations des CNI/CV, en-têtes `no-store`, emails du forum réservés au SUPER_ADMIN, `mailto:` encodés.
+
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 
 ---
@@ -1007,8 +1031,8 @@ Fonctionnalités identifiées comme nécessaires au bon fonctionnement et à la 
 
 ### 9.3 Gestion (côté admin)
 
-- **Maintenance** (§7quinvicies) : passer à Node 22 avant janvier 2027 (PC et Vercel) ; mettre Prisma à jour quand une version corrige `effect`.
-- **Suites de l'audit de l'administration** (§7quatervicies, « Points restants ») : en priorité le journal des consultations des CNI/CV, puis la course sur le dernier SUPER_ADMIN, les compteurs de connexion et les emails du forum visibles par PEDAGOGIE.
+- **Maintenance** (§7quinvicies) : passer à Node 22 ou 24 (24 conseillé : Node 22 n'est plus maintenu après avril 2027) à la mi-décembre 2026 (PC et Vercel) ; mettre Prisma à jour quand une version corrige `effect`.
+- **Suites de l'audit de l'administration** (§7quatervicies, « Points restants ») : lot 1 fait (§7septvicies). Lot 2, connexions : compteurs préfixés et limite par identifiant, refus si la base est en panne, scrypt pour un identifiant inconnu, déconnexion côté serveur, essais sur le mot de passe actuel (`/api/account`), course sur le dernier SUPER_ADMIN. Lot 3, saisies : contrôle `Origin`, liens des annonces d'anglais, bornes de longueur des champs admin.
 
 - **Anglais technique** (§7novodecies, §7duovicies) : étape 4 de la progression (chapitres 2+ servis par une page qui vérifie la progression), test de positionnement ; servir les chapitres payants aux abonnés actifs (R2 privé, URL signée, filigrane), brancher un agrégateur de paiement (CinetPay, Kkiapay…) pour activer les abonnements sans validation manuelle, fixer les prix après le test du groupe pilote. Application mobile (février 2027, §7duovicies) : prévenir la liste d'attente à la sortie (renseigner `notifiedAt`), servir les mêmes chapitres et la même progression que le site.
 

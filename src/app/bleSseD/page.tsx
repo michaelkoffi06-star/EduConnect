@@ -9,6 +9,8 @@ import MarketManager from '@/components/admin/MarketManager';
 import EnglishSubscriptionsManager from '@/components/admin/EnglishSubscriptionsManager';
 import ForumModeration from '@/components/admin/ForumModeration';
 import SiteUsersManager from '@/components/admin/SiteUsersManager';
+import DocumentAccessLog from '@/components/admin/DocumentAccessLog';
+import { mailtoHref } from '@/lib/mailto';
 
 interface Subject { id: string; name: string; }
 
@@ -846,7 +848,7 @@ export default function AdminPage() {
                   {requests.map((req) => (
                     <tr key={req.id} className="hover:bg-[#0d1f38] transition align-top">
                       <td className="px-4 py-3">
-                        <a href={`mailto:${req.studentEmail}`} className="text-[#c9951a] hover:underline">
+                        <a href={mailtoHref(req.studentEmail)} className="text-[#c9951a] hover:underline">
                           {req.studentEmail}
                         </a>
                       </td>
@@ -920,7 +922,7 @@ export default function AdminPage() {
                       </td>
                       <td className="px-4 py-3">
                         {fb.email ? (
-                          <a href={`mailto:${fb.email}`} className="text-[#c9951a] hover:underline">{fb.email}</a>
+                          <a href={mailtoHref(fb.email)} className="text-[#c9951a] hover:underline">{fb.email}</a>
                         ) : (
                           <span className="text-gray-500 text-xs">Anonyme</span>
                         )}
@@ -988,7 +990,7 @@ export default function AdminPage() {
                         {entry.subject ? entry.subject.name : <span className="text-gray-500 italic">Matière supprimée</span>}
                       </td>
                       <td className="px-4 py-3">
-                        <a href={`mailto:${entry.email}`} className="text-[#c9951a] hover:underline">{entry.email}</a>
+                        <a href={mailtoHref(entry.email)} className="text-[#c9951a] hover:underline">{entry.email}</a>
                       </td>
                       <td className="px-4 py-3 text-gray-400 text-xs whitespace-nowrap">
                         {new Date(entry.createdAt).toLocaleString('fr-FR')}
@@ -1152,6 +1154,7 @@ export default function AdminPage() {
                 </table>
               </div>
             )}
+            <DocumentAccessLog />
           </div>
         )}
       </main>

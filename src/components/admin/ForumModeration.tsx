@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 // Onglet "Forum" des panneaux /bleSseD et /pedagogie : signalements à traiter et derniers
 // sujets publiés, avec masquage/rétablissement. Voir §7quindecies de la doc.
 
-interface TeamAuthor { firstName: string; lastName: string; email: string; role: string; }
+// email : absent pour le rôle PEDAGOGIE (la route ne l'envoie qu'au SUPER_ADMIN).
+interface TeamAuthor { firstName: string; lastName: string; email?: string; role: string; }
 interface Report {
   id: string;
   reason: string | null;
   createdAt: string;
-  reporter: { firstName: string; lastName: string; email: string };
+  reporter: { firstName: string; lastName: string; email?: string };
   thread: { id: string; title: string; body: string; space: string; hidden: boolean; author: TeamAuthor };
   post: { id: string; body: string; hidden: boolean; author: TeamAuthor } | null;
 }
@@ -31,7 +32,8 @@ const ghostBtn = 'px-3 py-1.5 text-xs font-semibold bg-[#0d1f38] hover:bg-[#1e3a
 const SPACE_LABELS: Record<string, string> = { QUESTIONS: 'Questions', SALLE_DES_PROFS: 'Salle des profs' };
 
 function who(a: TeamAuthor) {
-  return `${a.firstName} ${a.lastName} (${a.role.toLowerCase()}, ${a.email})`;
+  const details = a.email ? `${a.role.toLowerCase()}, ${a.email}` : a.role.toLowerCase();
+  return `${a.firstName} ${a.lastName} (${details})`;
 }
 
 export default function ForumModeration() {

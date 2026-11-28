@@ -558,3 +558,21 @@ model EnglishChapterProgress {
   @@unique([userId, chapter])
   @@index([userId])
 }
+
+// 40. Journal des consultations des pièces d'identité et CV des instructeurs (§7septvicies) :
+// une ligne à chaque ouverture d'une CNI ou d'un CV depuis /bleSseD ou /pedagogie. Pas de
+// relation (clé étrangère) : le journal doit survivre à la suppression du compte admin ou de
+// l'instructeur, d'où l'identifiant admin recopié en texte. Lisible par le SUPER_ADMIN seul.
+model DocumentAccessLog {
+  id            String    @id @default(uuid())
+  adminId       String
+  adminUsername String // recopié : reste lisible si le compte admin est supprimé ou renommé
+  adminRole     AdminRole
+  instructorId  String
+  documentType  String // "cni" ou "cv"
+  ip            String
+  createdAt     DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([instructorId])
+}
