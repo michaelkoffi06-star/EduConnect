@@ -940,6 +940,19 @@ Branche `securite-admin-2` (28 novembre 2026). Premier des trois lots des « poi
 
 **Base** : nouveau modèle ⇒ `npx prisma db push` en local, puis **sur Neon avant la fusion dans `main`** (sinon la consultation d'une CNI renvoie 503 en production).
 
+## 7octovicies. Application mobile : connexion (API mobile, étape 3)
+
+Branche `api-mobile` (décembre 2026). Première partie de l'API de l'application Android EduConnect (dépôt séparé `educonnect-mobile`, Capacitor). L'application n'accède jamais à la base : elle passe par `/api/mobile/**`.
+
+- **`POST /api/mobile/login`** (`src/app/api/mobile/login/route.ts`) : email + mot de passe → `{ token, expiresAt }`. Mêmes règles que `/api/compte/connexion` : **compteur d'échecs partagé** (scope `compte`, 5 par IP sur 15 minutes), email confirmé obligatoire (sinon 403 `EMAIL_NOT_VERIFIED` ; la confirmation se fait sur le site, par le lien reçu).
+- **`GET /api/mobile/me`** (`src/app/api/mobile/me/route.ts`) : en-tête `Authorization: Bearer <jeton>` → compte (id, email, prénom, nom, rôle) et abonnements **actifs** (`ACTIVE` et `endsAt` à venir : manuel, formule, fin). 401 si le jeton est absent, invalide, expiré ou révoqué.
+- **Jeton** (`src/lib/user-auth.ts`) : même format et même secret que le cookie `user_session` (charge utile signée HMAC-SHA256 avec `sub`, `role`, `v` = `sessionVersion`, `exp`), mais **préfixe signé `mobile-session.`** au lieu de `user-session.` : un jeton mobile n'est jamais accepté comme cookie, et inversement. Durée : **90 jours**. Révocation : changer le mot de passe incrémente `sessionVersion` et invalide tous les jetons (site et application). La déconnexion dans l'application efface seulement le jeton du téléphone (pas de liste de jetons en base).
+- **Lecture du compte** (`getMobileUser` dans `src/lib/user-session.ts`) : mêmes contrôles que le cookie (compte existant, email confirmé, `sessionVersion`), mais uniquement depuis l'en-tête `Authorization`, jamais depuis le cookie.
+- **CORS** (`src/lib/mobile-api.ts`) : l'application affiche ses écrans depuis l'origine `https://localhost`. Les routes mobiles autorisent cette origine seule (plus `http://localhost:5173` hors production, serveur de développement de l'application), sans cookies, en-têtes `Authorization` et `Content-Type`, et répondent aux requêtes `OPTIONS` (« preflight »). Réponses en `Cache-Control: no-store`.
+- **Limite connue** : en mode maintenance, le middleware répond 503 sans en-têtes CORS ; l'application affiche alors « serveur injoignable ».
+- **Base** : aucun changement de schéma.
+- À venir : `/api/mobile/chapters` (paquets de chapitres sur R2) et `/api/mobile/progress` (progression).
+
 ---
 
 ## 8. Historique de conception (pour contexte)

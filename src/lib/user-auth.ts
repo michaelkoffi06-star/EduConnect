@@ -35,7 +35,9 @@ function base64UrlToBytes(str: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-async function hmacSign(data: string): Promise<string> {
+// Le préfixe signé distingue les familles de jetons : « user-session. » (cookie du site) et
+// « mobile-session. » (application mobile). Un jeton d'une famille n'est jamais accepté par l'autre.
+async function hmacSign(data: string, prefix = 'user-session.'): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
     getSecretBytes() as BufferSource,
@@ -43,7 +45,7 @@ async function hmacSign(data: string): Promise<string> {
     false,
     ['sign']
   );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`user-session.${data}`) as BufferSource);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${prefix}${data}`) as BufferSource);
   return bytesToBase64Url(new Uint8Array(sig));
 }
 
@@ -55,27 +57,39 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function createUserSessionToken(user: { id: string; role: UserRole; sessionVersion?: number }): Promise<string> {
+async function createSignedToken(
+  user: { id: string; role: UserRole; sessionVersion?: number },
+  maxAgeSeconds: number,
+  prefix: string
+): Promise<string> {
   const payload = JSON.stringify({
     sub: user.id,
     role: user.role,
     v: user.sessionVersion ?? 0,
-    exp: Date.now() + USER_SESSION_MAX_AGE * 1000,
+    exp: Date.now() + maxAgeSeconds * 1000,
   });
   const payloadB64 = bytesToBase64Url(new TextEncoder().encode(payload));
-  const signature = await hmacSign(payloadB64);
+  const signature = await hmacSign(payloadB64, prefix);
   return `${payloadB64}.${signature}`;
+}
+
+export function createUserSessionToken(user: { id: string; role: UserRole; sessionVersion?: number }): Promise<string> {
+  return createSignedToken(user, USER_SESSION_MAX_AGE, 'user-session.');
 }
 
 // Retourne le contenu de la session si le jeton est valide et non expiré, sinon null.
 // Ne vérifie PAS que le compte existe encore : les routes API relisent le compte en base
 // (voir getCurrentUser dans user-session.ts).
-export async function verifyUserSessionToken(token: string | undefined | null): Promise<UserSessionPayload | null> {
+export function verifyUserSessionToken(token: string | undefined | null): Promise<UserSessionPayload | null> {
+  return verifySignedToken(token, 'user-session.');
+}
+
+async function verifySignedToken(token: string | undefined | null, prefix: string): Promise<UserSessionPayload | null> {
   if (!token) return null;
   const [payloadB64, signature] = token.split('.');
   if (!payloadB64 || !signature) return null;
 
-  const expectedSignature = await hmacSign(payloadB64);
+  const expectedSignature = await hmacSign(payloadB64, prefix);
   if (!constantTimeEqual(signature, expectedSignature)) return null;
 
   try {
@@ -86,4 +100,19 @@ export async function verifyUserSessionToken(token: string | undefined | null): 
   } catch {
     return null;
   }
+}
+
+// --- Application mobile (§7 « API mobile ») ---
+// Jeton envoyé dans l'en-tête « Authorization: Bearer <jeton> » (pas de cookie : l'application
+// n'est pas sur le domaine du site). Même format et même secret que la session du site, mais
+// préfixe signé « mobile-session. » : il ne peut pas servir de cookie, et inversement.
+// Révoqué comme la session du site : sessionVersion change au changement de mot de passe.
+export const MOBILE_SESSION_MAX_AGE = 60 * 60 * 24 * 90; // 90 jours, en secondes
+
+export function createMobileSessionToken(user: { id: string; role: UserRole; sessionVersion?: number }): Promise<string> {
+  return createSignedToken(user, MOBILE_SESSION_MAX_AGE, 'mobile-session.');
+}
+
+export function verifyMobileSessionToken(token: string | undefined | null): Promise<UserSessionPayload | null> {
+  return verifySignedToken(token, 'mobile-session.');
 }

@@ -7,8 +7,10 @@ import {
   USER_SESSION_COOKIE,
   USER_SESSION_MAX_AGE,
   createUserSessionToken,
+  verifyMobileSessionToken,
   verifyUserSessionToken,
   type UserRole,
+  type UserSessionPayload,
 } from '@/lib/user-auth';
 
 // Outils serveur des comptes utilisateurs (voir §7quindecies de la doc) : lecture du compte
@@ -43,7 +45,11 @@ async function loadUser(id: string) {
 // Compte connecté à partir de la valeur du cookie (routes API et pages serveur).
 // null si pas de session valide, compte supprimé ou email non confirmé.
 export async function getUserFromToken(token: string | undefined | null): Promise<CurrentUser | null> {
-  const session = await verifyUserSessionToken(token);
+  return userFromSession(await verifyUserSessionToken(token));
+}
+
+// Mêmes contrôles pour le cookie du site et le jeton de l'application mobile
+async function userFromSession(session: UserSessionPayload | null): Promise<CurrentUser | null> {
   if (!session) return null;
   const user = await loadUser(session.sub);
   if (!user || !user.emailVerifiedAt) return null;
@@ -54,6 +60,13 @@ export async function getUserFromToken(token: string | undefined | null): Promis
 
 export function getCurrentUser(request: NextRequest): Promise<CurrentUser | null> {
   return getUserFromToken(request.cookies.get(USER_SESSION_COOKIE)?.value);
+}
+
+// Application mobile : compte lu dans l'en-tête « Authorization: Bearer <jeton> » (jamais le cookie)
+export async function getMobileUser(request: NextRequest): Promise<CurrentUser | null> {
+  const match = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '');
+  if (!match || match[1].length > 1000) return null;
+  return userFromSession(await verifyMobileSessionToken(match[1]));
 }
 
 // Instructeur dont la fiche a été approuvée par l'équipe : seul à accéder au marché
