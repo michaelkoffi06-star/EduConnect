@@ -161,6 +161,7 @@ prisma/
 
 create-admin-user.js         # Script local (non commité, voir §7decies) pour créer/mettre à jour un compte admin
 scripts/backfill-resource-slugs.mjs  # Donne un slug aux ressources créées avant la bibliothèque v2 (lancé une fois, voir §7quaterdecies)
+scripts/build-chapter-package.mjs   # Paquet (zip) d'un chapitre pour l'application mobile : fabrication, envoi sur R2, manifeste src/data/mobile-chapters.json (§7novovicies)
 
 public/
 ├── uploads/photos/          # Vide, plus utilisé (photos servies depuis R2 désormais, voir §7ter)
@@ -951,7 +952,20 @@ Branche `api-mobile` (décembre 2026). Première partie de l'API de l'applicatio
 - **CORS** (`src/lib/mobile-api.ts`) : l'application affiche ses écrans depuis l'origine `https://localhost`. Les routes mobiles autorisent cette origine seule (plus `http://localhost:5173` hors production, serveur de développement de l'application), sans cookies, en-têtes `Authorization` et `Content-Type`, et répondent aux requêtes `OPTIONS` (« preflight »). Réponses en `Cache-Control: no-store`.
 - **Limite connue** : en mode maintenance, le middleware répond 503 sans en-têtes CORS ; l'application affiche alors « serveur injoignable ».
 - **Base** : aucun changement de schéma.
-- À venir : `/api/mobile/chapters` (paquets de chapitres sur R2) et `/api/mobile/progress` (progression).
+- À venir : `/api/mobile/progress` (progression). Les paquets de chapitres : §7novovicies.
+
+## 7novovicies. Application mobile : paquets de chapitres sur R2 (étape 4)
+
+Branche `paquets-chapitres` (décembre 2026, partie de `api-mobile` et de `polices-chapitres`). L'application Android télécharge chaque chapitre sous forme d'un **paquet** (zip) pour le lire hors connexion.
+
+- **Paquet** : zip de `public/lecons/chapitre-NN/` avec `index.html`, `audio/*.mp3`, `fonts/*` (obligatoire), et plus tard `vocab.json` et `images/*.webp` s'ils existent. Les `.aac` / `.m4a` (fichiers de travail) sont exclus. Les fichiers déjà compressés (mp3, woff2, webp) sont stockés sans recompression, plus rapides à ouvrir sur le téléphone.
+- **Fabrication** : `node --env-file=.env scripts/build-chapter-package.mjs <numéro> [--dry-run]`. Le zip est **reproductible** (fichiers triés, date fixe, bibliothèque `fflate` en dépendance de développement) : à contenu identique, empreinte SHA-256 identique. Si l'empreinte n'a pas changé, le script s'arrête sans rien envoyer. Sinon il passe à la version suivante, envoie le zip dans le **bucket privé** sous `chapters/chapitre-NN/vN.zip` (une clé par version, jamais écrasée), puis met à jour le manifeste `src/data/mobile-chapters.json` (`id`, `version`, `key`, `size`, `sha256`). **Ensuite : committer le manifeste et déployer** (l'API lit le manifeste du déploiement). `--dry-run` fabrique et vérifie le zip sans rien envoyer ni écrire.
+- **`GET /api/mobile/chapters`** (`src/app/api/mobile/chapters/route.ts`) : liste des chapitres présents dans le manifeste **et** en ligne dans `CHAPTERS` (`href` non nul). Titre, niveau, leçons et accès (`free` / `pro`) viennent de `CHAPTERS` (une seule source de vérité) ; version, taille et empreinte, du manifeste. Chaque chapitre accessible reçoit une **URL signée de 15 minutes** (`getPresignedReadUrl`). Un chapitre pro sans abonnement actif est renvoyé `locked: true`, sans URL. Pas de jeton obligatoire : les chapitres gratuits se téléchargent sans compte. Limite : 120 appels par heure et par IP (réponse 429 avec les en-têtes CORS).
+- **Choix du bucket privé pour tous les paquets**, gratuits compris (décision du 05/12/2026) : un seul bucket, rien de listable publiquement, et l'application passe de toute façon par l'API pour connaître les versions.
+- **Chapitres pro** : aucun pour l'instant. Règle provisoire : tout abonnement actif ouvre les chapitres pro ; à préciser par manuel quand ils existeront.
+- **Prérequis Cloudflare** : la règle CORS du bucket **privé** contient une deuxième règle `GET` seul depuis `https://localhost` (origine de l'application), ajoutée le 05/12/2026 à côté de la règle existante (site et `localhost:3000`, `PUT`/`GET`/`HEAD`). Sans elle, l'application ne peut pas lire le zip téléchargé.
+- **Publier une nouvelle version d'un chapitre** : modifier la page dans `public/lecons/`, relancer le script, committer la page **et** le manifeste, déployer. L'application propose « Mettre à jour » dès que la version du manifeste dépasse la sienne. Les anciennes versions restent sur R2 (quelques Mo) : on peut les effacer à la main quand plus aucune application ne les télécharge.
+- **Base** : aucun changement de schéma.
 
 ---
 
@@ -1021,7 +1035,10 @@ Le chapitre 2 a ensuite été mis en ligne gratuitement (§7sexvicies), ses audi
 
 Les suites de l'audit de l'administration ont commencé par les données sensibles (§7septvicies, branche `securite-admin-2`) : journal des consultations des CNI/CV, en-têtes `no-store`, emails du forum réservés au SUPER_ADMIN, `mailto:` encodés.
 
+L'application mobile a ensuite reçu ses premières routes : connexion par jeton (§7octovicies), puis les paquets de chapitres sur R2 (§7novovicies). Chaque chapitre est zippé de façon reproductible, envoyé dans le bucket privé et décrit dans un manifeste versionné ; l'application le télécharge par URL signée, vérifie son empreinte et le lit hors connexion.
+
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
+
 
 ---
 
@@ -1047,7 +1064,7 @@ Fonctionnalités identifiées comme nécessaires au bon fonctionnement et à la 
 - **Maintenance** (§7quinvicies) : passer à Node 22 ou 24 (24 conseillé : Node 22 n'est plus maintenu après avril 2027) à la mi-décembre 2026 (PC et Vercel) ; mettre Prisma à jour quand une version corrige `effect`.
 - **Suites de l'audit de l'administration** (§7quatervicies, « Points restants ») : lot 1 fait (§7septvicies). Lot 2, connexions : compteurs préfixés et limite par identifiant, refus si la base est en panne, scrypt pour un identifiant inconnu, déconnexion côté serveur, essais sur le mot de passe actuel (`/api/account`), course sur le dernier SUPER_ADMIN. Lot 3, saisies : contrôle `Origin`, liens des annonces d'anglais, bornes de longueur des champs admin.
 
-- **Anglais technique** (§7novodecies, §7duovicies) : étape 4 de la progression (chapitres 2+ servis par une page qui vérifie la progression), test de positionnement ; servir les chapitres payants aux abonnés actifs (R2 privé, URL signée, filigrane), brancher un agrégateur de paiement (CinetPay, Kkiapay…) pour activer les abonnements sans validation manuelle, fixer les prix après le test du groupe pilote. Application mobile (février 2027, §7duovicies) : prévenir la liste d'attente à la sortie (renseigner `notifiedAt`), servir les mêmes chapitres et la même progression que le site.
+- **Anglais technique** (§7novodecies, §7duovicies) : étape 4 de la progression (chapitres 2+ servis par une page qui vérifie la progression), test de positionnement ; servir les chapitres payants aux abonnés actifs (R2 privé, URL signée, filigrane), brancher un agrégateur de paiement (CinetPay, Kkiapay…) pour activer les abonnements sans validation manuelle, fixer les prix après le test du groupe pilote. Application mobile (février 2027, §7duovicies) : prévenir la liste d'attente à la sortie (renseigner `notifiedAt`), servir les mêmes chapitres (fait : paquets sur R2, §7novovicies) et la même progression que le site (à faire).
 
 - **Tableau de bord analytique** : au-delà du trafic (Vercel Analytics), un tableau montrant les matières les plus demandées, le taux de conversion demande → mise en relation réussie, et le temps moyen de traitement d'une candidature — pour piloter l'activité plutôt que seulement l'observer.
 - **Historique des candidatures rejetées/suspendues avec motif.** Utile si un instructeur repostule des mois plus tard : retrouver pourquoi il avait été refusé la première fois, sans avoir à s'en souvenir.
