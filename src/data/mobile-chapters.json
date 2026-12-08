@@ -2,10 +2,10 @@
   "chapters": [
     {
       "id": 1,
-      "version": 1,
-      "key": "chapters/chapitre-01/v1.zip",
-      "size": 3638001,
-      "sha256": "9047e498d2419065d08b93740b2fdfc81416f9c81d57636d34d0916147ba1b56"
+      "version": 2,
+      "key": "chapters/chapitre-01/v2.zip",
+      "size": 3637997,
+      "sha256": "d84e7ead5dae539eed5331fcd720ddcdd2667643079850dfbfd694767e0f4522"
     },
     {
       "id": 2,
