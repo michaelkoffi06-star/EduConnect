@@ -2,8 +2,8 @@
 //
 //   node --env-file=.env scripts/build-chapter-package.mjs <numéro> [--dry-run]
 //
-// 1. Zippe public/lecons/chapitre-NN/ : index.html, audio/*.mp3, fonts/*, et plus tard
-//    vocab.json et images/*.webp s'ils existent. Les .aac / .m4a (fichiers de travail) sont ignorés.
+// 1. Zippe public/lecons/chapitre-NN/ : index.html, audio/*.mp3, fonts/*, img/*.webp
+//    (illustrations de la page) et plus tard vocab.json et images/*.webp (vocabulaire), s'ils existent. Les .aac / .m4a (fichiers de travail) sont ignorés.
 // 2. Calcule l'empreinte SHA-256 du zip. Le zip est REPRODUCTIBLE (fichiers triés, date fixe) :
 //    même contenu = même empreinte. Si elle n'a pas changé depuis la dernière fois, on s'arrête.
 // 3. Sinon : version + 1, envoi sur le bucket PRIVÉ sous chapters/chapitre-NN/vN.zip (une clé par
@@ -49,6 +49,7 @@ const files = [
   ...(existsSync(path.join(sourceDir, 'vocab.json')) ? ['vocab.json'] : []),
   ...filesIn('audio', (n) => n.endsWith('.mp3')),
   ...fonts,
+  ...filesIn('img', (n) => n.endsWith('.webp')),
   ...filesIn('images', (n) => n.endsWith('.webp')),
 ].sort(); // ordre fixe : le zip ne dépend pas de l'ordre de lecture du disque
 
