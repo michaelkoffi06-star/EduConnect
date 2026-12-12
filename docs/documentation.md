@@ -92,6 +92,7 @@ src/
 ├── api/
 │       ├── instructors/route.ts              # Liste publique des instructeurs (APPROVED), filtrable (matière/niveau/mode/ville/commune)
 │       ├── anglais/progression/route.ts      # GET/POST : progression d'anglais technique du compte connecté (§7duovicies)
+│       ├── mobile/progress/route.ts          # GET/POST : même progression, pour l'application Android (jeton Bearer, §7tricies)
 │       ├── subjects/route.ts                 # Liste des matières
 │       ├── contact/route.ts                  # Demande de mise en relation → admin
 │       ├── contact-message/route.ts          # Formulaire de contact général → admin
@@ -953,7 +954,7 @@ Branche `api-mobile` (décembre 2026). Première partie de l'API de l'applicatio
 - **CORS** (`src/lib/mobile-api.ts`) : l'application affiche ses écrans depuis l'origine `https://localhost`. Les routes mobiles autorisent cette origine seule (plus `http://localhost:5173` hors production, serveur de développement de l'application), sans cookies, en-têtes `Authorization` et `Content-Type`, et répondent aux requêtes `OPTIONS` (« preflight »). Réponses en `Cache-Control: no-store`.
 - **Limite connue** : en mode maintenance, le middleware répond 503 sans en-têtes CORS ; l'application affiche alors « serveur injoignable ».
 - **Base** : aucun changement de schéma.
-- À venir : `/api/mobile/progress` (progression). Les paquets de chapitres : §7novovicies.
+- Les paquets de chapitres : §7novovicies. La progression : §7tricies.
 
 ## 7novovicies. Application mobile : paquets de chapitres sur R2 (étape 4)
 
@@ -966,6 +967,18 @@ Branche `paquets-chapitres` (décembre 2026, partie de `api-mobile` et de `polic
 - **Chapitres pro** : aucun pour l'instant. Règle provisoire : tout abonnement actif ouvre les chapitres pro ; à préciser par manuel quand ils existeront.
 - **Prérequis Cloudflare** : la règle CORS du bucket **privé** contient une deuxième règle `GET` seul depuis `https://localhost` (origine de l'application), ajoutée le 05/12/2026 à côté de la règle existante (site et `localhost:3000`, `PUT`/`GET`/`HEAD`). Sans elle, l'application ne peut pas lire le zip téléchargé.
 - **Publier une nouvelle version d'un chapitre** : modifier la page dans `public/lecons/`, relancer le script, committer la page **et** le manifeste, déployer. L'application propose « Mettre à jour » dès que la version du manifeste dépasse la sienne. Les anciennes versions restent sur R2 (quelques Mo) : on peut les effacer à la main quand plus aucune application ne les télécharge.
+- **Base** : aucun changement de schéma.
+
+## 7tricies. Application mobile : progression synchronisée (étape 5)
+
+Branche `progression-mobile` (décembre 2026, partie de `chapitre-01-programme`). L'élève retrouve la **même progression** sur le site et dans l'application Android : mêmes tables (`EnglishLessonProgress`, `EnglishChapterProgress`), mêmes règles (70 %, critères de fin, §7duovicies).
+
+- **`GET /api/mobile/progress`** (`src/app/api/mobile/progress/route.ts`) : jeton Bearer → `{ chapters }`, progression de tous les chapitres (`readAllProgress`, même réponse que `GET /api/anglais/progression`). 401 sans jeton valable.
+- **`POST /api/mobile/progress`** : `{ chapter, lessons: [{ lesson, score }], selfCheck, messageWords, challenge }`, **même format que les pages du site** → `{ chapter }` (état du chapitre sur le compte). Enregistré par `recordProgress` : le serveur garde le meilleur résultat, ne retire jamais une réussite et décide lui-même si une leçon ou le chapitre est terminé. Un envoi en double ou en retard ne fait donc jamais reculer : l'application peut renvoyer sans risque l'état complet d'un chapitre (c'est ce qu'elle fait, depuis sa boîte d'envoi hors connexion).
+- **Vérification partagée** : `parseProgressReport()` (`src/lib/english-progress.ts`) contrôle le corps de la requête (chapitre en ligne, leçons existantes, scores entre 0 et le nombre d'exercices, message limité à 2 000 mots) pour les deux routes ; `/api/anglais/progression` l'utilise aussi désormais (comportement inchangé). Erreur ⇒ 400 ; l'application retire alors ce chapitre de sa boîte d'envoi au lieu de réessayer indéfiniment.
+- **Limite** : 300 envois par heure **et par compte** (`startAttempt`, clé `rl:progression-mobile:<id>`), sans l'IP, qui change sans cesse sur le réseau mobile. Réponse 429 avec les en-têtes CORS : l'application réessaie plus tard.
+- **Côté application** (dépôt `educonnect-mobile`, `docs/comptes-rendus/etape-05.md`) : progression d'abord enregistrée sur le téléphone, boîte d'envoi gardée hors connexion, envoi groupé, fusion « meilleur des deux » à la connexion. La progression faite sans compte rejoint le premier compte connecté sur le téléphone ; la déconnexion envoie ce qui attend puis efface la progression du téléphone.
+- **Pages des chapitres** : inchangées. Dans l'application, leur propre envoi vers `/api/anglais/progression` échoue sans bruit ; c'est l'application qui écoute leurs événements (`ec-score`, `ec-challenge`, cases `data-can`, message `data-chapter-message`).
 - **Base** : aucun changement de schéma.
 
 ---
@@ -1036,7 +1049,7 @@ Le chapitre 2 a ensuite été mis en ligne gratuitement (§7sexvicies), ses audi
 
 Les suites de l'audit de l'administration ont commencé par les données sensibles (§7septvicies, branche `securite-admin-2`) : journal des consultations des CNI/CV, en-têtes `no-store`, emails du forum réservés au SUPER_ADMIN, `mailto:` encodés.
 
-L'application mobile a ensuite reçu ses premières routes : connexion par jeton (§7octovicies), puis les paquets de chapitres sur R2 (§7novovicies). Chaque chapitre est zippé de façon reproductible, envoyé dans le bucket privé et décrit dans un manifeste versionné ; l'application le télécharge par URL signée, vérifie son empreinte et le lit hors connexion.
+L'application mobile a ensuite reçu ses premières routes : connexion par jeton (§7octovicies), puis les paquets de chapitres sur R2 (§7novovicies). Chaque chapitre est zippé de façon reproductible, envoyé dans le bucket privé et décrit dans un manifeste versionné ; l'application le télécharge par URL signée, vérifie son empreinte et le lit hors connexion. La progression est ensuite synchronisée avec le compte (§7tricies) : mêmes tables et mêmes règles que le site, envoi depuis une boîte d'envoi hors connexion.
 
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 

@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/prisma';
 import {
   CHAPTERS,
+  getChapter,
   meetsCompletion,
   passingScore,
   summarizeChapter,
@@ -16,6 +17,41 @@ export interface ProgressReport {
   selfCheck: boolean;
   messageWords: number;
   challenge: boolean;
+}
+
+// Entier compris entre min et max, sinon null
+function intIn(value: unknown, min: number, max: number): number | null {
+  return Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : null;
+}
+
+// Vérifie un avancement envoyé par une page de chapitre (site) ou par l'application Android :
+// mêmes règles pour les deux routes (/api/anglais/progression et /api/mobile/progress).
+// Le chapitre doit être en ligne, chaque leçon exister et son score rester entre 0 et le nombre
+// d'exercices. Renvoie le message d'erreur (réponse 400) si quelque chose ne va pas.
+export function parseProgressReport(
+  body: unknown
+): { chapter: ChapterInfo; report: ProgressReport } | { error: string } {
+  const data = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+  const chapter = Number.isInteger(data.chapter) ? getChapter(data.chapter as number) : undefined;
+  if (!chapter || !chapter.href) return { error: 'Chapitre inconnu.' };
+
+  const lessons: ProgressReport['lessons'] = [];
+  for (const item of Array.isArray(data.lessons) ? data.lessons.slice(0, 20) : []) {
+    const rule = chapter.lessons.find((l) => l.number === item?.lesson);
+    const score = rule ? intIn(item?.score, 0, rule.maxScore) : null;
+    if (!rule || score === null) return { error: 'Score de leçon invalide.' };
+    lessons.push({ lesson: rule.number, score });
+  }
+
+  return {
+    chapter,
+    report: {
+      lessons,
+      selfCheck: data.selfCheck === true,
+      messageWords: intIn(data.messageWords, 0, 2000) ?? 0,
+      challenge: data.challenge === true,
+    },
+  };
 }
 
 // Crée la ligne si elle n'existe pas encore. Deux envois simultanés peuvent tenter la création en
