@@ -1,0 +1,223 @@
+{
+  "chapter": 1,
+  "lessons": [
+    {
+      "number": 1,
+      "title": "Hello, I'm Aya"
+    },
+    {
+      "number": 2,
+      "title": "My IT background"
+    }
+  ],
+  "words": [
+    {
+      "id": "a01",
+      "lesson": 1,
+      "term": "first name",
+      "fr": "prénom",
+      "example": "My first name is Aya.",
+      "audio": "audio/a01.mp3"
+    },
+    {
+      "id": "a02",
+      "lesson": 1,
+      "term": "surname",
+      "fr": "nom de famille",
+      "example": "My surname is Kouamé.",
+      "audio": "audio/a02.mp3"
+    },
+    {
+      "id": "a03",
+      "lesson": 1,
+      "term": "I'm from…",
+      "fr": "je viens de…",
+      "example": "I'm from Abidjan.",
+      "audio": "audio/a03.mp3"
+    },
+    {
+      "id": "a04",
+      "lesson": 1,
+      "term": "a student",
+      "fr": "un(e) étudiant(e)",
+      "example": "I'm a student.",
+      "audio": "audio/a04.mp3"
+    },
+    {
+      "id": "a05",
+      "lesson": 1,
+      "term": "to study",
+      "fr": "étudier",
+      "example": "I study computer science.",
+      "audio": "audio/a05.mp3"
+    },
+    {
+      "id": "a06",
+      "lesson": 1,
+      "term": "computer science",
+      "fr": "informatique (la discipline)",
+      "example": "Computer science is my subject.",
+      "audio": "audio/a06.mp3"
+    },
+    {
+      "id": "a07",
+      "lesson": 1,
+      "term": "networking",
+      "fr": "réseaux informatiques",
+      "example": "I study networking.",
+      "audio": "audio/a07.mp3"
+    },
+    {
+      "id": "a08",
+      "lesson": 1,
+      "term": "university",
+      "fr": "université",
+      "example": "My university is in Cocody.",
+      "audio": "audio/a08.mp3"
+    },
+    {
+      "id": "a09",
+      "lesson": 1,
+      "term": "web developer",
+      "fr": "développeur web",
+      "example": "Yao is a web developer.",
+      "audio": "audio/a09.mp3"
+    },
+    {
+      "id": "a10",
+      "lesson": 1,
+      "term": "email address",
+      "fr": "adresse e-mail",
+      "example": "What's your email address?",
+      "audio": "audio/a10.mp3"
+    },
+    {
+      "id": "a11",
+      "lesson": 1,
+      "term": "to spell",
+      "fr": "épeler",
+      "example": "How do you spell that?",
+      "audio": "audio/a11.mp3"
+    },
+    {
+      "id": "a12",
+      "lesson": 1,
+      "term": "team",
+      "fr": "équipe",
+      "example": "Welcome to the team!",
+      "audio": "audio/a12.mp3"
+    },
+    {
+      "id": "a13",
+      "lesson": 1,
+      "term": "Nice to meet you.",
+      "fr": "Enchanté(e).",
+      "example": "Nice to meet you, Kwame.",
+      "audio": "audio/a13.mp3"
+    },
+    {
+      "id": "a41",
+      "lesson": 2,
+      "term": "background",
+      "fr": "parcours, expérience",
+      "example": "Tell us about your IT background.",
+      "audio": "audio/a41.mp3"
+    },
+    {
+      "id": "a42",
+      "lesson": 2,
+      "term": "skill",
+      "fr": "compétence",
+      "example": "Networking is my main skill.",
+      "audio": "audio/a42.mp3"
+    },
+    {
+      "id": "a43",
+      "lesson": 2,
+      "term": "a bachelor's degree",
+      "fr": "une licence",
+      "example": "I'm doing a bachelor's degree.",
+      "audio": "audio/a43.mp3"
+    },
+    {
+      "id": "a44",
+      "lesson": 2,
+      "term": "first / second / third year",
+      "fr": "1re / 2e / 3e année",
+      "example": "I'm in my second year.",
+      "audio": "audio/a44.mp3"
+    },
+    {
+      "id": "a45",
+      "lesson": 2,
+      "term": "to code",
+      "fr": "programmer, coder",
+      "example": "I can code in Python.",
+      "audio": "audio/a45.mp3"
+    },
+    {
+      "id": "a46",
+      "lesson": 2,
+      "term": "programming language",
+      "fr": "langage de programmation",
+      "example": "Python is a programming language.",
+      "audio": "audio/a46.mp3"
+    },
+    {
+      "id": "a47",
+      "lesson": 2,
+      "term": "tool",
+      "fr": "outil",
+      "example": "Git is a useful tool.",
+      "audio": "audio/a47.mp3"
+    },
+    {
+      "id": "a48",
+      "lesson": 2,
+      "term": "to configure a router",
+      "fr": "configurer un routeur",
+      "example": "I can configure a router.",
+      "audio": "audio/a48.mp3"
+    },
+    {
+      "id": "a49",
+      "lesson": 2,
+      "term": "a bit",
+      "fr": "un peu",
+      "example": "I know a bit of Linux.",
+      "audio": "audio/a49.mp3"
+    },
+    {
+      "id": "a50",
+      "lesson": 2,
+      "term": "to be good at",
+      "fr": "être bon(ne) en",
+      "example": "I'm good at maths.",
+      "audio": "audio/a50.mp3"
+    },
+    {
+      "id": "a51",
+      "lesson": 2,
+      "term": "an internship",
+      "fr": "un stage",
+      "example": "I'm looking for an internship.",
+      "audio": "audio/a51.mp3"
+    },
+    {
+      "id": "a52",
+      "lesson": 2,
+      "term": "network administrator",
+      "fr": "administrateur réseau",
+      "example": "I'd like to be a network administrator.",
+      "audio": "audio/a52.mp3"
+    },
+    {
+      "id": "a53",
+      "lesson": 2,
+      "term": "goal",
+      "fr": "objectif",
+      "example": "My goal is to work in cybersecurity.",
+      "audio": "audio/a53.mp3"
+    }
+  ]
+}

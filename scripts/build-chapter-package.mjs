@@ -3,7 +3,8 @@
 //   node --env-file=.env scripts/build-chapter-package.mjs <numéro> [--dry-run]
 //
 // 1. Zippe public/lecons/chapitre-NN/ : index.html, audio/*.mp3, fonts/*, img/*.webp
-//    (illustrations de la page) et plus tard vocab.json et images/*.webp (vocabulaire), s'ils existent. Les .aac / .m4a (fichiers de travail) sont ignorés.
+//    (illustrations de la page), vocab.json (écrit par build-vocab.mjs, et vérifié ici) et plus tard
+//    images/*.webp (vocabulaire). Les .aac / .m4a (fichiers de travail) sont ignorés.
 // 2. Calcule l'empreinte SHA-256 du zip. Le zip est REPRODUCTIBLE (fichiers triés, date fixe) :
 //    même contenu = même empreinte. Si elle n'a pas changé depuis la dernière fois, on s'arrête.
 // 3. Sinon : version + 1, envoi sur le bucket PRIVÉ sous chapters/chapitre-NN/vN.zip (une clé par
@@ -16,6 +17,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import path from 'node:path';
 import { zipSync } from 'fflate';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { extractVocab, vocabFile } from './lib/vocab.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const manifestPath = path.join(root, 'src/data/mobile-chapters.json');
@@ -44,9 +46,21 @@ if (!existsSync(path.join(sourceDir, 'index.html'))) fail(`Introuvable : ${sourc
 const fonts = filesIn('fonts', () => true);
 if (fonts.length === 0) fail(`Introuvable : ${sourceDir}/fonts/ (polices de la page, indispensables hors connexion)`);
 
+// vocab.json doit correspondre à la page et aux audios d'aujourd'hui.
+const vocabPath = path.join(sourceDir, 'vocab.json');
+let expectedVocab;
+try {
+  expectedVocab = vocabFile(extractVocab(sourceDir, chapterId));
+} catch (error) {
+  fail(error.message);
+}
+if (!existsSync(vocabPath) || readFileSync(vocabPath, 'utf8') !== expectedVocab) {
+  fail(`vocab.json absent ou pas à jour : lancer d'abord node scripts/build-vocab.mjs ${chapterId}`);
+}
+
 const files = [
   'index.html',
-  ...(existsSync(path.join(sourceDir, 'vocab.json')) ? ['vocab.json'] : []),
+  'vocab.json',
   ...filesIn('audio', (n) => n.endsWith('.mp3')),
   ...fonts,
   ...filesIn('img', (n) => n.endsWith('.webp')),

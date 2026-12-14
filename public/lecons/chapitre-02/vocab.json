@@ -1,0 +1,215 @@
+{
+  "chapter": 2,
+  "lessons": [
+    {
+      "number": 1,
+      "title": "Our team's laptops"
+    },
+    {
+      "number": 2,
+      "title": "It doesn't work!"
+    }
+  ],
+  "words": [
+    {
+      "id": "a01",
+      "lesson": 1,
+      "term": "laptop",
+      "fr": "ordinateur portable",
+      "example": "My laptop is new.",
+      "audio": "audio/a01.mp3"
+    },
+    {
+      "id": "a02",
+      "lesson": 1,
+      "term": "smartphone",
+      "fr": "smartphone",
+      "example": "I use my smartphone for WhatsApp.",
+      "audio": "audio/a02.mp3"
+    },
+    {
+      "id": "a03",
+      "lesson": 1,
+      "term": "operating system",
+      "fr": "système d'exploitation",
+      "example": "My operating system is Windows 11.",
+      "audio": "audio/a03.mp3"
+    },
+    {
+      "id": "a04",
+      "lesson": 1,
+      "term": "RAM",
+      "fr": "mémoire vive",
+      "example": "My laptop has 8 GB of RAM.",
+      "audio": "audio/a04.mp3"
+    },
+    {
+      "id": "a05",
+      "lesson": 1,
+      "term": "storage",
+      "fr": "stockage",
+      "example": "My phone has 128 GB of storage.",
+      "audio": "audio/a05.mp3"
+    },
+    {
+      "id": "a06",
+      "lesson": 1,
+      "term": "screen",
+      "fr": "écran",
+      "example": "The screen is very small.",
+      "audio": "audio/a06.mp3"
+    },
+    {
+      "id": "a07",
+      "lesson": 1,
+      "term": "battery",
+      "fr": "batterie",
+      "example": "My battery is weak.",
+      "audio": "audio/a07.mp3"
+    },
+    {
+      "id": "a08",
+      "lesson": 1,
+      "term": "charger",
+      "fr": "chargeur",
+      "example": "Fulgence's charger is in his bag.",
+      "audio": "audio/a08.mp3"
+    },
+    {
+      "id": "a09",
+      "lesson": 1,
+      "term": "keyboard",
+      "fr": "clavier",
+      "example": "This keyboard is AZERTY.",
+      "audio": "audio/a09.mp3"
+    },
+    {
+      "id": "a10",
+      "lesson": 1,
+      "term": "slow",
+      "fr": "lent",
+      "example": "My old laptop is slow.",
+      "audio": "audio/a10.mp3"
+    },
+    {
+      "id": "a11",
+      "lesson": 1,
+      "term": "fast",
+      "fr": "rapide",
+      "example": "Ange-Evelyne's laptop is fast.",
+      "audio": "audio/a11.mp3"
+    },
+    {
+      "id": "a12",
+      "lesson": 1,
+      "term": "to use",
+      "fr": "utiliser",
+      "example": "I use Linux at home.",
+      "audio": "audio/a12.mp3"
+    },
+    {
+      "id": "a13",
+      "lesson": 1,
+      "term": "to share",
+      "fr": "partager",
+      "example": "We share one router.",
+      "audio": "audio/a13.mp3"
+    },
+    {
+      "id": "a41",
+      "lesson": 2,
+      "term": "to connect",
+      "fr": "se connecter",
+      "example": "I can't connect to the Wi-Fi.",
+      "audio": null
+    },
+    {
+      "id": "a42",
+      "lesson": 2,
+      "term": "to work",
+      "fr": "fonctionner, marcher",
+      "example": "My laptop doesn't work.",
+      "audio": null
+    },
+    {
+      "id": "a43",
+      "lesson": 2,
+      "term": "to restart",
+      "fr": "redémarrer",
+      "example": "Restart the router.",
+      "audio": null
+    },
+    {
+      "id": "a44",
+      "lesson": 2,
+      "term": "to check",
+      "fr": "vérifier",
+      "example": "Check the password.",
+      "audio": null
+    },
+    {
+      "id": "a45",
+      "lesson": 2,
+      "term": "to type",
+      "fr": "taper, saisir",
+      "example": "Type the password again.",
+      "audio": null
+    },
+    {
+      "id": "a46",
+      "lesson": 2,
+      "term": "password",
+      "fr": "mot de passe",
+      "example": "The password is case-sensitive.",
+      "audio": null
+    },
+    {
+      "id": "a47",
+      "lesson": 2,
+      "term": "network name",
+      "fr": "nom du réseau",
+      "example": "The network name is Hackathon-Team.",
+      "audio": null
+    },
+    {
+      "id": "a48",
+      "lesson": 2,
+      "term": "signal",
+      "fr": "signal",
+      "example": "The signal is weak here.",
+      "audio": null
+    },
+    {
+      "id": "a49",
+      "lesson": 2,
+      "term": "error message",
+      "fr": "message d'erreur",
+      "example": "There's an error message on the screen.",
+      "audio": null
+    },
+    {
+      "id": "a50",
+      "lesson": 2,
+      "term": "router",
+      "fr": "routeur",
+      "example": "The router is in the main room.",
+      "audio": null
+    },
+    {
+      "id": "a51",
+      "lesson": 2,
+      "term": "cable",
+      "fr": "câble",
+      "example": "I have a network cable.",
+      "audio": null
+    },
+    {
+      "id": "a52",
+      "lesson": 2,
+      "term": "light",
+      "fr": "voyant",
+      "example": "The light on the router is red.",
+      "audio": null
+    }
+  ]
+}
