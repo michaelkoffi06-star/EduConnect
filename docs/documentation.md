@@ -164,6 +164,7 @@ create-admin-user.js         # Script local (non commité, voir §7decies) pour 
 scripts/backfill-resource-slugs.mjs  # Donne un slug aux ressources créées avant la bibliothèque v2 (lancé une fois, voir §7quaterdecies)
 scripts/build-chapter-package.mjs   # Paquet (zip) d'un chapitre pour l'application mobile : fabrication, envoi sur R2, manifeste src/data/mobile-chapters.json (§7novovicies)
 scripts/build-vocab.mjs             # vocab.json d'un chapitre, extrait des tableaux de vocabulaire de sa page (§7untricies) ; extraction dans scripts/lib/vocab.mjs
+scripts/build-speaking.mjs          # speaking.json d'un chapitre, extrait de ses sections « Speaking practice » (§7duotricies) ; extraction dans scripts/lib/speaking.mjs, outils communs dans scripts/lib/html.mjs
 
 public/
 ├── uploads/photos/          # Vide, plus utilisé (photos servies depuis R2 désormais, voir §7ter)
@@ -961,13 +962,13 @@ Branche `api-mobile` (décembre 2026). Première partie de l'API de l'applicatio
 
 Branche `paquets-chapitres` (décembre 2026, partie de `api-mobile` et de `polices-chapitres`). L'application Android télécharge chaque chapitre sous forme d'un **paquet** (zip) pour le lire hors connexion.
 
-- **Paquet** : zip de `public/lecons/chapitre-NN/` avec `index.html`, `audio/*.mp3`, `fonts/*` (obligatoire), `img/*.webp` (illustrations de la page, depuis le 8 décembre 2026), `vocab.json` (vocabulaire, obligatoire depuis l'étape 6, §7untricies), et plus tard `images/*.webp` (images du vocabulaire). Les `.aac` / `.m4a` (fichiers de travail) sont exclus. Les fichiers déjà compressés (mp3, woff2, webp) sont stockés sans recompression, plus rapides à ouvrir sur le téléphone.
+- **Paquet** : zip de `public/lecons/chapitre-NN/` avec `index.html`, `audio/*.mp3`, `fonts/*` (obligatoire), `img/*.webp` (illustrations de la page, depuis le 8 décembre 2026), `vocab.json` (vocabulaire, obligatoire depuis l'étape 6, §7untricies), `speaking.json` (exercices d'oral, obligatoire depuis l'étape 7, §7duotricies), et plus tard `images/*.webp` (images du vocabulaire). Les `.aac` / `.m4a` (fichiers de travail) sont exclus. Les fichiers déjà compressés (mp3, woff2, webp) sont stockés sans recompression, plus rapides à ouvrir sur le téléphone.
 - **Fabrication** : `node --env-file=.env scripts/build-chapter-package.mjs <numéro> [--dry-run]`. Le zip est **reproductible** (fichiers triés, date fixe, bibliothèque `fflate` en dépendance de développement) : à contenu identique, empreinte SHA-256 identique. Si l'empreinte n'a pas changé, le script s'arrête sans rien envoyer. Sinon il passe à la version suivante, envoie le zip dans le **bucket privé** sous `chapters/chapitre-NN/vN.zip` (une clé par version, jamais écrasée), puis met à jour le manifeste `src/data/mobile-chapters.json` (`id`, `version`, `key`, `size`, `sha256`). **Ensuite : committer le manifeste et déployer** (l'API lit le manifeste du déploiement). `--dry-run` fabrique et vérifie le zip sans rien envoyer ni écrire.
 - **`GET /api/mobile/chapters`** (`src/app/api/mobile/chapters/route.ts`) : liste des chapitres présents dans le manifeste **et** en ligne dans `CHAPTERS` (`href` non nul). Titre, niveau, leçons et accès (`free` / `pro`) viennent de `CHAPTERS` (une seule source de vérité) ; version, taille et empreinte, du manifeste. Chaque chapitre accessible reçoit une **URL signée de 15 minutes** (`getPresignedReadUrl`). Un chapitre pro sans abonnement actif est renvoyé `locked: true`, sans URL. Pas de jeton obligatoire : les chapitres gratuits se téléchargent sans compte. Limite : 120 appels par heure et par IP (réponse 429 avec les en-têtes CORS).
 - **Choix du bucket privé pour tous les paquets**, gratuits compris (décision du 05/12/2026) : un seul bucket, rien de listable publiquement, et l'application passe de toute façon par l'API pour connaître les versions.
 - **Chapitres pro** : aucun pour l'instant. Règle provisoire : tout abonnement actif ouvre les chapitres pro ; à préciser par manuel quand ils existeront.
 - **Prérequis Cloudflare** : la règle CORS du bucket **privé** contient une deuxième règle `GET` seul depuis `https://localhost` (origine de l'application), ajoutée le 05/12/2026 à côté de la règle existante (site et `localhost:3000`, `PUT`/`GET`/`HEAD`). Sans elle, l'application ne peut pas lire le zip téléchargé.
-- **Publier une nouvelle version d'un chapitre** : modifier la page dans `public/lecons/`, lancer `build-vocab.mjs` (§7untricies) puis ce script, committer la page, `vocab.json` **et** le manifeste, déployer. L'application propose « Mettre à jour » dès que la version du manifeste dépasse la sienne. Les anciennes versions restent sur R2 (quelques Mo) : on peut les effacer à la main quand plus aucune application ne les télécharge.
+- **Publier une nouvelle version d'un chapitre** : modifier la page dans `public/lecons/`, lancer `build-vocab.mjs` (§7untricies) et `build-speaking.mjs` (§7duotricies) puis ce script, committer la page, `vocab.json`, `speaking.json` **et** le manifeste, déployer. L'application propose « Mettre à jour » dès que la version du manifeste dépasse la sienne. Les anciennes versions restent sur R2 (quelques Mo) : on peut les effacer à la main quand plus aucune application ne les télécharge.
 - **Base** : aucun changement de schéma.
 
 ## 7tricies. Application mobile : progression synchronisée (étape 5)
@@ -993,6 +994,20 @@ Branche `vocabulaire-mobile` (décembre 2026, partie de `progression-mobile`). L
 - **Après un nouvel audio ou une correction** : `build-vocab.mjs`, puis `build-chapter-package.mjs`, puis commit et déploiement.
 - **État au 14/12/2026** : chapitre 1, 26 mots, tous avec audio ; chapitre 2, 25 mots dont 13 avec audio (manquent `a41` à `a52`, toute la leçon 2).
 - **Base et API** : aucun changement. Les révisions restent sur le téléphone.
+
+---
+
+## 7duotricies. Application mobile : studio voix (étape 7)
+
+Branche `studio-voix` (décembre 2026, depuis `main`). L'application a un « Studio voix » : l'élève s'enregistre sur les exercices d'oral des chapitres et compare avec le modèle. Le site lui fournit un fichier `speaking.json` par chapitre, dans le paquet. Les enregistrements restent sur le téléphone : rien n'est envoyé au site.
+
+- **Une seule source : la page.** `node scripts/build-speaking.mjs <numéro>` lit les sections dont l'en-tête est « Speaking practice » (une par leçon) et écrit `speaking.json` à côté de la page. On ne modifie jamais ce fichier à la main.
+- **Contenu** : `{ chapter, exercises: [{ id, lesson, title, instructions, seconds, model: { text, audio }, cards: [{ en, fr }] }] }`. `id` vaut `l1`, `l2`… (numéro de la leçon). `seconds` vient de `data-timer` du chrono, sinon de « N secondes » dans le `<h2>`. `model.audio` vaut `null` tant que le `.mp3` du bouton `.say` du modèle n'existe pas. `cards` vient de `var DECKS = {…}` du script de la page (lu comme du JSON, jamais exécuté) ; chaque carte doit être « phrase anglaise. phrase française. ».
+- **Outils communs** : `scripts/lib/html.mjs` (`toText`, `splitLessons`), partagé avec `scripts/lib/vocab.mjs`.
+- **Contrôles** : une section sans titre, consigne, durée ou modèle, ou une carte impossible à couper en deux, arrêtent le script. `build-chapter-package.mjs` refait l'extraction et refuse un `speaking.json` absent ou périmé (comme `vocab.json`).
+- **Après une correction d'une section d'oral, des cartes ou un nouvel audio de modèle** : `build-speaking.mjs`, puis `build-chapter-package.mjs`, puis commit et déploiement.
+- **État au 15/12/2026** : chapitre 1, 2 exercices (30 s et 45 s), modèles `a40` et `a79` avec audio ; chapitre 2, 2 exercices de 30 s avec 5 cartes chacun, modèles `a40` et `a78` sans audio. Paquets : version 4 pour les deux chapitres.
+- **Base et API** : aucun changement.
 
 ---
 
@@ -1065,6 +1080,8 @@ Les suites de l'audit de l'administration ont commencé par les données sensibl
 L'application mobile a ensuite reçu ses premières routes : connexion par jeton (§7octovicies), puis les paquets de chapitres sur R2 (§7novovicies). Chaque chapitre est zippé de façon reproductible, envoyé dans le bucket privé et décrit dans un manifeste versionné ; l'application le télécharge par URL signée, vérifie son empreinte et le lit hors connexion. La progression est ensuite synchronisée avec le compte (§7tricies) : mêmes tables et mêmes règles que le site, envoi depuis une boîte d'envoi hors connexion.
 
 Le vocabulaire des chapitres est ensuite extrait automatiquement des pages (`vocab.json`, §7untricies) pour les cartes mémoire de l'application.
+
+Les exercices d'oral le sont aussi (`speaking.json`, §7duotricies), pour le studio voix de l'application.
 
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 

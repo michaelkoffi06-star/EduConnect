@@ -2,17 +2,17 @@
   "chapters": [
     {
       "id": 1,
-      "version": 3,
-      "key": "chapters/chapitre-01/v3.zip",
-      "size": 3639253,
-      "sha256": "1c14141327b69a7a2f8407026fea941be31a34cdf885afc7555ed55d0ae17757"
+      "version": 4,
+      "key": "chapters/chapitre-01/v4.zip",
+      "size": 3640012,
+      "sha256": "0e6e59a4fe91910256de3e9643bc5f5c85314fd4f4a3f32bb3e437893af0dd5e"
     },
     {
       "id": 2,
-      "version": 3,
-      "key": "chapters/chapitre-02/v3.zip",
-      "size": 2080069,
-      "sha256": "7a3cf4bc420e1ed39d78d3096029aef0de8333fcba6ba5cfadf20e32d72bfce1"
+      "version": 4,
+      "key": "chapters/chapitre-02/v4.zip",
+      "size": 2081202,
+      "sha256": "05d179101226e2bcc07d2797268c2366e0890683f18db3c834e84ab363576c71"
     }
   ]
 }

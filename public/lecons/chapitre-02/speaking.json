@@ -1,0 +1,71 @@
+{
+  "chapter": 2,
+  "exercises": [
+    {
+      "id": "l1",
+      "lesson": 1,
+      "title": "30 secondes sans préparation",
+      "instructions": "Tire une carte, lance le chrono et parle tout de suite, en anglais, pendant 30 secondes. Pas de brouillon : c'est l'exercice le plus difficile pour beaucoup d'apprenants, et le plus utile.",
+      "seconds": 30,
+      "model": {
+        "text": "“I have an Android phone. It has 128 GB of storage and 6 GB of RAM. The screen is big. The battery is a bit weak. I use it for WhatsApp and for my classes.”",
+        "audio": null
+      },
+      "cards": [
+        {
+          "en": "Describe your phone.",
+          "fr": "Décris ton téléphone."
+        },
+        {
+          "en": "Describe the computer at your cybercafe or your school.",
+          "fr": "Décris l'ordinateur de ton cybercafé ou de ton école."
+        },
+        {
+          "en": "Describe a friend's laptop: whose is it?",
+          "fr": "Décris l'ordinateur d'un(e) ami(e) : à qui est-il ?"
+        },
+        {
+          "en": "How many devices are there in your home?",
+          "fr": "Combien d'appareils y a-t-il chez toi ?"
+        },
+        {
+          "en": "Describe your dream laptop.",
+          "fr": "Décris l'ordinateur de tes rêves."
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "lesson": 2,
+      "title": "Tu es Fulgence : trouve la panne",
+      "instructions": "Tire une situation, lance le chrono et pose au moins 4 questions en 30 secondes, comme Fulgence. Si tu travailles à deux, ton partenaire répond par des réponses courtes (Yes, it is. No, I don't.).",
+      "seconds": 30,
+      "model": {
+        "text": "“Is the Wi-Fi on? Which network do you use? Is the password correct? Do other devices work? Can you restart the router?”",
+        "audio": null
+      },
+      "cards": [
+        {
+          "en": "Your friend's phone doesn't connect to the Wi-Fi.",
+          "fr": "Le téléphone de ton ami(e) ne se connecte pas au Wi-Fi."
+        },
+        {
+          "en": "The printer at the cybercafe doesn't print.",
+          "fr": "L'imprimante du cybercafé n'imprime pas."
+        },
+        {
+          "en": "Your classmate can't open the course website.",
+          "fr": "Ton camarade n'arrive pas à ouvrir le site du cours."
+        },
+        {
+          "en": "The router's light is red.",
+          "fr": "Le voyant du routeur est rouge."
+        },
+        {
+          "en": "Your mother's laptop is very slow.",
+          "fr": "L'ordinateur de ta mère est très lent."
+        }
+      ]
+    }
+  ]
+}

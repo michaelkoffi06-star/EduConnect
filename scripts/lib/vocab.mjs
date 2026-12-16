@@ -7,30 +7,21 @@
 // qu'un mot manquant dans l'application.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { splitLessons, toText } from './html.mjs';
 
 /** Contenu de vocab.json pour le chapitre rangé dans sourceDir. */
 export function extractVocab(sourceDir, chapterId) {
   const html = readFileSync(path.join(sourceDir, 'index.html'), 'utf8');
 
-  // Une leçon va de son <div class="lesson" id="lecon-N"> jusqu'au suivant.
-  const starts = [...html.matchAll(/<div class="lesson" id="lecon-(\d+)"[^>]*>/g)];
-  if (starts.length === 0) throw new Error('Aucune leçon trouvée (<div class="lesson" id="lecon-N">).');
-
   const lessons = [];
   const words = [];
-  starts.forEach((start, index) => {
-    const number = Number(start[1]);
-    const label = /data-lesson="([^"]*)"/.exec(start[0])?.[1];
-    if (!label) throw new Error(`Leçon ${number} : attribut data-lesson manquant.`);
-    // « Leçon 1 · Hello, I'm Aya » → « Hello, I'm Aya »
-    lessons.push({ number, title: toText(label).replace(/^Leçon \d+ · /, '') });
-
-    const body = html.slice(start.index, starts[index + 1]?.index);
+  for (const { number, title, body } of splitLessons(html)) {
+    lessons.push({ number, title });
     for (const [, table] of body.matchAll(/<table class="vocab">([\s\S]*?)<\/table>/g)) {
       const tbody = /<tbody>([\s\S]*?)<\/tbody>/.exec(table)?.[1] ?? '';
       for (const [, row] of tbody.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) words.push(parseRow(row, number, sourceDir));
     }
-  });
+  }
 
   if (words.length === 0) throw new Error('Aucun mot trouvé (<table class="vocab">).');
   const ids = new Set();
@@ -57,19 +48,4 @@ function parseRow(row, lesson, sourceDir) {
   // null : pas encore enregistré. L'application n'affiche alors pas de bouton d'écoute.
   const audio = existsSync(path.join(sourceDir, 'audio', `${id}.mp3`)) ? `audio/${id}.mp3` : null;
   return { id, lesson, term, fr, example, audio };
-}
-
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-/** HTML → texte : balises retirées, entités décodées, espaces regroupés. */
-function toText(html) {
-  return html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#\d+|\w+);/g, (entity, name) => {
-      if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
-      if (!(name in ENTITIES)) throw new Error(`Entité HTML inconnue : ${entity} (à ajouter dans scripts/lib/vocab.mjs).`);
-      return ENTITIES[name];
-    })
-    .replace(/\s+/g, ' ')
-    .trim();
 }

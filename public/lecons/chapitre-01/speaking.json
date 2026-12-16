@@ -1,0 +1,29 @@
+{
+  "chapter": 1,
+  "exercises": [
+    {
+      "id": "l1",
+      "lesson": 1,
+      "title": "Présente-toi en 30 secondes",
+      "instructions": "C'est ton tour dans l'appel vidéo. Dis à voix haute, en 4 ou 5 phrases : ton nom, d'où tu viens, ce que tu fais, et épelle ton nom de famille.",
+      "seconds": 30,
+      "model": {
+        "text": "“Hello! My name is Moussa Koné. I'm from Bouaké, in Côte d'Ivoire. I'm a student. I study computer science at a university in Abidjan. My surname is Koné: K-O-N-E.”",
+        "audio": "audio/a40.mp3"
+      },
+      "cards": []
+    },
+    {
+      "id": "l2",
+      "lesson": 2,
+      "title": "Ton parcours en 45 secondes",
+      "instructions": "Kwame te demande : “Tell me about your IT background.” Réponds en 5 phrases : ton année d'études, une chose que tu sais faire, une que tu ne sais pas encore faire, un langage ou outil que tu connais, et ton objectif.",
+      "seconds": 45,
+      "model": {
+        "text": "“I'm in my first year. I'm doing a bachelor's degree in computer science. I can use Windows and Linux, and I know a bit of Python. I can't configure a server yet. I'd like to be a cybersecurity analyst.”",
+        "audio": "audio/a79.mp3"
+      },
+      "cards": []
+    }
+  ]
+}
