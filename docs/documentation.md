@@ -16,6 +16,7 @@ EduConnect connecte les élèves du système scolaire (collège à terminale) av
 
 | Couche | Techno |
 |---|---|
+| Environnement | Node.js 26 LTS (`.nvmrc`, `engines`, §7tertricies) |
 | Framework | Next.js 16 (App Router) + TypeScript |
 | UI | Tailwind CSS |
 | Base de données | PostgreSQL (via Docker en local, Neon en production) |
@@ -235,6 +236,7 @@ Voir `prisma/schema.prisma` pour le détail exact des champs et enums.
 ## 6. Lancer le projet en local
 
 ```bash
+nvm use                          # Node 26, lu dans .nvmrc (§7tertricies)
 npm install
 docker start tutoring_postgres   # ou docker compose up -d si le conteneur n'existe pas encore
 npx prisma generate
@@ -358,7 +360,7 @@ src/
 
 **Nettoyage effectué lors de la migration** : les instructeurs créés avant cette migration (fichiers en local uniquement, jamais poussés sur R2) ont été supprimés de la base ainsi que leurs fichiers locaux — pas de script de migration rétroactive vers R2, la base a été repartie propre. Le dossier `public/uploads/photos/` et `private-uploads/` ne sont plus utilisés par le code actif mais restent présents sur le disque (vides), pas encore supprimés du dépôt.
 
-**Limitation connue** : le SDK AWS v3 affiche un avertissement de dépréciation pour Node < 22 à partir de janvier 2027 — à surveiller, pas urgent.
+**Limitation connue** : le SDK AWS v3 affiche un avertissement de dépréciation pour Node < 22 à partir de janvier 2027 — réglé par le passage à Node 26 (§7tertricies).
 
 ---
 
@@ -912,7 +914,7 @@ Branche `maj-dependances`, après un `npm audit` qui signalait 29 alertes (1 cri
 
 **Restent 3 alertes « élevées »**, toutes dues à `effect`, utilisé par l'outil en ligne de commande Prisma (`@prisma/config`) pour lire `prisma.config.ts`. Il ne tourne jamais en production. Ne **pas** lancer `npm audit fix --force` : il redescendrait Prisma en version 6 et casserait le projet. Attendre une version de Prisma qui embarque `effect` ≥ 3.22.1.
 
-**Avertissement** à garder en tête : les SDK AWS (R2) demanderont **Node 22** à partir de janvier 2027 ; le PC est en Node 20. Passer à Node 22 sur le PC et dans les réglages Vercel (*Settings → Build and Deployment → Node.js Version*).
+**Avertissement** à garder en tête : les SDK AWS (R2) demanderont **Node 22** à partir de janvier 2027 ; le PC est en Node 20. Fait en décembre 2026 : passage à Node 26 (§7tertricies).
 
 ## 7sexvicies. Anglais technique : chapitre 2 en ligne
 
@@ -1011,6 +1013,23 @@ Branche `studio-voix` (décembre 2026, depuis `main`). L'application a un « Stu
 
 ---
 
+## 7tertricies. Passage à Node 26 (décembre 2026)
+
+Branche `maj-node-26` (18/12/2026). Node 20 n'est plus maintenu depuis le 30/04/2026 et Vercel l'a retiré le 01/10/2026 ; la production tournait en Node 24.
+
+- **Pourquoi 26 et pas 24** : Node 26 est LTS depuis octobre 2026 et maintenu jusqu'en **avril 2029** (Node 24 : avril 2028). C'est la version par défaut de Vercel pour les nouveaux projets, et celle installée sur le PC (nvm). Node 26 est la dernière version du rythme « deux versions par an » : à partir de Node 27, une seule version par an.
+- **Compatibilité vérifiée** (champ `engines` des dépendances) : Next 16.4.6 demande Node ≥ 20.9, Prisma 7.10.1 accepte ≥ 24 ; `pg`, `tsx`, `ts-node`, TypeScript sans contrainte bloquante. Les SDK AWS (R2), qui demanderont Node 22 en janvier 2027, sont couverts.
+- **La version est fixée à trois endroits, qui doivent être d'accord** :
+  - **PC** : `.nvmrc` (contient `26`) ; dans le dossier du projet, `nvm use` choisit la bonne version.
+  - **Projet** : `"engines": { "node": "26.x" }` dans `package.json`. Vercel lit ce champ, et il **l'emporte** sur le réglage du tableau de bord (*Settings → Build and Deployment → Node.js Version*), qui peut rester à 24 sans effet.
+  - **Types** : `@types/node` passe de `^20` à `^26` (les définitions TypeScript des fonctions de Node).
+- **Scripts d'installation bloqués par npm** : le npm livré avec Node 26 (11.21) n'exécute plus par défaut les scripts `preinstall`/`postinstall` des dépendances (protection contre les paquets piégés). `npm install` affiche donc un avertissement pour `prisma`, `@prisma/engines`, `esbuild` et `unrs-resolver`. **Sans conséquence** : c'est déjà le comportement de Vercel (d'où le `prisma generate` explicite du script `build`, §7sexies), et le moteur de schéma de Prisma est présent. Ne pas lancer `npm install-scripts approve --all` sans raison.
+- **Vérifications faites** sous Node 26.14 après `rm -rf node_modules && npm ci` : `npx prisma generate`, `npx tsc --noEmit`, `npm run build`, `npx prisma db push` sur la base locale (« already in sync »), `ts-node` (seed), et `npm run dev` (`/`, `/anglais-technique`, `/api/mobile/chapters`, `/sitemap.xml` en 200). Aucun changement de schéma : rien à pousser sur Neon.
+- **Déploiement *Preview* vérifié** (20/12/2026) : les journaux Vercel affichent « Skipping build cache since Node.js version changed from "24.x" to "26.x" » (une seule fois) et l'avertissement « Due to "engines"… Node.js Version "26.x" will be used instead ». Après la fusion, mettre aussi le tableau de bord sur 26.x pour faire disparaître cet avertissement. L'avertissement npm `Unknown env config "cache-dir"` vient de l'environnement de Vercel (le projet n'a pas de `.npmrc`) : rien à faire.
+- **Fusion** : un commit (§7duotricies) avait été poussé sur `main` entre-temps ; le commit Node 26 a été rejoué par-dessus (`git rebase origin/main`) avant la fusion `--ff-only`.
+
+---
+
 ## 8. Historique de conception (pour contexte)
 
 Le projet a démarré comme deux choses séparées : une vitrine statique HTML/CSS/JS, et une app Next.js indépendante pour la gestion des instructeurs. Elles ont été fusionnées dans un seul projet Next.js pour simplifier le déploiement et la maintenance. Le design a ensuite évolué d'un thème sombre "glassmorphism" chargé vers un style plus sobre (fond blanc, moins de sections), avec un header unique simplifié (logo + menu hamburger) partagé entre toutes les pages sauf l'admin, resté en thème sombre.
@@ -1083,6 +1102,8 @@ Le vocabulaire des chapitres est ensuite extrait automatiquement des pages (`voc
 
 Les exercices d'oral le sont aussi (`speaking.json`, §7duotricies), pour le studio voix de l'application.
 
+Le projet est passé à Node 26 LTS en décembre 2026 (§7tertricies), version fixée dans `.nvmrc` et `package.json` pour que le PC et Vercel restent d'accord.
+
 Reste à traiter : l'analytics, le système de notation, et le pipeline de vérification automatique.
 
 
@@ -1107,7 +1128,7 @@ Fonctionnalités identifiées comme nécessaires au bon fonctionnement et à la 
 
 ### 9.3 Gestion (côté admin)
 
-- **Maintenance** (§7quinvicies) : passer à Node 22 ou 24 (24 conseillé : Node 22 n'est plus maintenu après avril 2027) à la mi-décembre 2026 (PC et Vercel) ; mettre Prisma à jour quand une version corrige `effect`.
+- **Maintenance** (§7quinvicies) : Node 26 fait (§7tertricies, maintenu jusqu'en avril 2029 ; prévoir Node 28 ou la LTS suivante avant cette date) ; mettre Prisma à jour quand une version corrige `effect`.
 - **Suites de l'audit de l'administration** (§7quatervicies, « Points restants ») : lot 1 fait (§7septvicies). Lot 2, connexions : compteurs préfixés et limite par identifiant, refus si la base est en panne, scrypt pour un identifiant inconnu, déconnexion côté serveur, essais sur le mot de passe actuel (`/api/account`), course sur le dernier SUPER_ADMIN. Lot 3, saisies : contrôle `Origin`, liens des annonces d'anglais, bornes de longueur des champs admin.
 
 - **Anglais technique** (§7novodecies, §7duovicies) : étape 4 de la progression (chapitres 2+ servis par une page qui vérifie la progression), test de positionnement ; servir les chapitres payants aux abonnés actifs (R2 privé, URL signée, filigrane), brancher un agrégateur de paiement (CinetPay, Kkiapay…) pour activer les abonnements sans validation manuelle, fixer les prix après le test du groupe pilote. Application mobile (février 2027, §7duovicies) : prévenir la liste d'attente à la sortie (renseigner `notifiedAt`), servir les mêmes chapitres (fait : paquets sur R2, §7novovicies) et la même progression que le site (à faire).

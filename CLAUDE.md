@@ -32,7 +32,7 @@ toute modification importante (architecture, modèle de données, choix passés,
 
 ## Stack
 
-Next.js 16 (App Router, Turbopack) + TypeScript + Tailwind CSS v4 · Prisma 7 (adaptateur `pg`) ·
+Node 26 LTS (`.nvmrc`, `engines`) · Next.js 16 (App Router, Turbopack) + TypeScript + Tailwind CSS v4 · Prisma 7 (adaptateur `pg`) ·
 PostgreSQL (Docker `tutoring_postgres` en local, Neon en production) · Cloudflare R2 (fichiers) ·
 Resend (emails) · Vercel (hébergement).
 
