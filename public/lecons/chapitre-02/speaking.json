@@ -9,7 +9,7 @@
       "seconds": 30,
       "model": {
         "text": "“I have an Android phone. It has 128 GB of storage and 6 GB of RAM. The screen is big. The battery is a bit weak. I use it for WhatsApp and for my classes.”",
-        "audio": null
+        "audio": "audio/a40.mp3"
       },
       "cards": [
         {
@@ -42,7 +42,7 @@
       "seconds": 30,
       "model": {
         "text": "“Is the Wi-Fi on? Which network do you use? Is the password correct? Do other devices work? Can you restart the router?”",
-        "audio": null
+        "audio": "audio/a78.mp3"
       },
       "cards": [
         {

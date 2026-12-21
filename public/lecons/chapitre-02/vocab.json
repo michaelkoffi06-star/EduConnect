@@ -121,7 +121,7 @@
       "term": "to connect",
       "fr": "se connecter",
       "example": "I can't connect to the Wi-Fi.",
-      "audio": null
+      "audio": "audio/a41.mp3"
     },
     {
       "id": "a42",
@@ -129,7 +129,7 @@
       "term": "to work",
       "fr": "fonctionner, marcher",
       "example": "My laptop doesn't work.",
-      "audio": null
+      "audio": "audio/a42.mp3"
     },
     {
       "id": "a43",
@@ -137,7 +137,7 @@
       "term": "to restart",
       "fr": "redémarrer",
       "example": "Restart the router.",
-      "audio": null
+      "audio": "audio/a43.mp3"
     },
     {
       "id": "a44",
@@ -145,7 +145,7 @@
       "term": "to check",
       "fr": "vérifier",
       "example": "Check the password.",
-      "audio": null
+      "audio": "audio/a44.mp3"
     },
     {
       "id": "a45",
@@ -153,7 +153,7 @@
       "term": "to type",
       "fr": "taper, saisir",
       "example": "Type the password again.",
-      "audio": null
+      "audio": "audio/a45.mp3"
     },
     {
       "id": "a46",
@@ -161,7 +161,7 @@
       "term": "password",
       "fr": "mot de passe",
       "example": "The password is case-sensitive.",
-      "audio": null
+      "audio": "audio/a46.mp3"
     },
     {
       "id": "a47",
@@ -169,7 +169,7 @@
       "term": "network name",
       "fr": "nom du réseau",
       "example": "The network name is Hackathon-Team.",
-      "audio": null
+      "audio": "audio/a47.mp3"
     },
     {
       "id": "a48",
@@ -177,7 +177,7 @@
       "term": "signal",
       "fr": "signal",
       "example": "The signal is weak here.",
-      "audio": null
+      "audio": "audio/a48.mp3"
     },
     {
       "id": "a49",
@@ -185,7 +185,7 @@
       "term": "error message",
       "fr": "message d'erreur",
       "example": "There's an error message on the screen.",
-      "audio": null
+      "audio": "audio/a49.mp3"
     },
     {
       "id": "a50",
@@ -193,7 +193,7 @@
       "term": "router",
       "fr": "routeur",
       "example": "The router is in the main room.",
-      "audio": null
+      "audio": "audio/a50.mp3"
     },
     {
       "id": "a51",
@@ -201,7 +201,7 @@
       "term": "cable",
       "fr": "câble",
       "example": "I have a network cable.",
-      "audio": null
+      "audio": "audio/a51.mp3"
     },
     {
       "id": "a52",
@@ -209,7 +209,7 @@
       "term": "light",
       "fr": "voyant",
       "example": "The light on the router is red.",
-      "audio": null
+      "audio": "audio/a52.mp3"
     }
   ]
 }

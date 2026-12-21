@@ -40,7 +40,7 @@ export default function TechEnglishSection() {
   const facts = [
     { icon: IconStairs, title: "Progression de A1 à B2", text: `Parcours conçu sur les niveaux européens (CECRL). En ligne : ${online.length > 1 ? `${online.length} chapitres` : "le chapitre 1"}, niveau ${online[0]?.level ?? "A1"}.` },
     { icon: IconLanguages, title: "Bilingue anglais-français", text: "Explications en français, pratique en anglais, situations du quotidien ivoirien." },
-    { icon: IconHeadphones, title: "Leçons audio", text: "Enregistrées par de vraies voix, sans synthèse vocale." },
+    { icon: IconHeadphones, title: "Leçons audio", text: "Une prononciation britannique à écouter pour chaque mot et chaque phrase." },
     ...(freeChapter ? [{ icon: IconGift, title: "Premier chapitre gratuit", text: "Exercices corrigés, et progression enregistrée avec un compte gratuit." }] : []),
     { icon: IconPhone, title: "Application en février 2027", text: "Pour apprendre partout, même hors connexion." },
   ];

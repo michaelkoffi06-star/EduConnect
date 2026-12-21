@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconPause, IconPlay } from "./icons";
 
 // Extrait audio du chapitre 1 sur l'accueil (§7tervicies) : de vrais enregistrements de la leçon
-// (public/lecons/chapitre-01/audio/aNN.mp3), jamais de voix de synthèse. Un seul son à la fois ;
+// (public/lecons/chapitre-01/audio/aNN.mp3). Un seul son à la fois ;
 // l'onde ne bouge que pendant la lecture.
 
 export interface AudioWord {
