@@ -423,6 +423,13 @@ Cette route réutilise la même logique de validation et d'upload R2 que `bleSse
 
 **Incident notable (variables d'environnement)** : `DATABASE_URL` s'est retrouvée vide sur Vercel après une manipulation des variables d'environnement via la CLI, provoquant une erreur 500 générale (Prisma retombant sur `localhost:5432` par défaut). Point de vigilance pour la suite : vérifier l'ensemble des variables d'environnement après toute manipulation CLI (`vercel env rm`/`add`), pas seulement celle qu'on modifie intentionnellement.
 
+**Incident du 29/12/2026 (`DATABASE_URL`, deuxième fois)** : après le déploiement du commit `cc32aa7` (vers 16 h 01 UTC), l'accueil et toutes les routes publiques qui lisent la base (`/api/subjects`, `/api/instructors`, `/api/resources`) répondaient 500, alors que `/connexion`, `/bibliotheque` ou `/forum` s'affichaient. Le commit n'y était pour rien (documentation, CI et Docker seulement) : le problème venait de la variable `DATABASE_URL` sur Vercel, corrigée par Michaël. À retenir :
+
+- **Une variable modifiée sur Vercel ne prend effet qu'au déploiement suivant** : une erreur peut donc rester invisible, puis apparaître lors d'un déploiement sans rapport. Après toute modification, redéployer et vérifier tout de suite.
+- **Reconnaître la panne** : `https://educonnect-ci.org/api/subjects` répond 500 au lieu de la liste des matières, et `/sitemap.xml` (généré pendant le build) ne contient plus que les pages fixes (14 au lieu de 237 ce jour-là). Un build réussi ne prouve pas que la base est joignable : le sitemap ignore volontairement cette erreur.
+- **Trouver la cause** : Vercel → projet qui porte le domaine → *Logs*. `ECONNREFUSED` sur localhost = variable vide ; `password authentication failed` = mauvais mot de passe ; `quota` ou `endpoint is disabled` = problème côté Neon.
+- **Corriger** : remettre l'URL Neon **avec `-pooler`** (environnement Production), puis **Redeploy**.
+
 **Incident notable (mauvais déploiement en production)** : après un push contenant le système multi-rôles (commit `48d024f`), un ancien déploiement ("Redeploy of ...", rebuild d'un commit antérieur) est resté marqué comme déploiement de Production sur Vercel, alors que le nouveau build apparaissait pourtant comme "Ready" — résultat : le site en ligne montrait encore l'ancienne interface admin et l'ancien lien WhatsApp malgré le push. Diagnostiqué en comparant les horodatages/hash de commit dans la liste des déploiements Vercel ; corrigé en promouvant manuellement le bon déploiement via son menu "…" → "Promote to Production". Point de vigilance : après un push important, vérifier que le déploiement marqué "Production" correspond bien au dernier commit, pas seulement que le build a réussi.
 
 ---
