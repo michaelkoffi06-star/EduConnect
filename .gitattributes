@@ -1,0 +1,3 @@
+# Fins de ligne : LF dans le dépôt et sur tous les postes (Linux, Windows), pour éviter des
+# modifications fantômes quand Michaël (Ubuntu) et un collaborateur (Windows) touchent les mêmes fichiers.
+* text=auto eol=lf

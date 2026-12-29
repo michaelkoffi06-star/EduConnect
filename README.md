@@ -26,11 +26,12 @@ Vercel (hébergement).
 
 ## Démarrer en local
 
-Prérequis : Node.js 20 ou plus (22 recommandé), Docker.
+Prérequis : Node.js 26 (version de `.nvmrc`), Docker. Pour contribuer (installation sous Windows,
+branches, Pull requests) : **[`CONTRIBUTING.md`](CONTRIBUTING.md)**.
 
 ```bash
 npm install
-docker start tutoring_postgres   # ou : docker compose up -d (première fois)
+docker start tutoring_postgres   # ou : docker compose up -d (première fois, POSTGRES_PASSWORD dans .env)
 npx prisma db push               # crée les tables dans la base locale
 npm run dev                      # http://localhost:3000
 ```
@@ -40,7 +41,8 @@ couvert par `allowedDevOrigins` dans `next.config.ts`).
 
 ### Variables d'environnement
 
-À placer dans un fichier `.env` à la racine (**jamais commité**, il est dans `.gitignore`) :
+À placer dans un fichier `.env` à la racine (**jamais commité**, il est dans `.gitignore`). Modèle sans
+aucune vraie valeur : `.env.example` (`cp .env.example .env`).
 
 | Variable | Rôle |
 |---|---|
@@ -74,6 +76,8 @@ Le schéma s'applique toujours avec `db push`, **jamais `prisma migrate`**.
 
 - `main` est déployée automatiquement en production par Vercel à chaque push : chaque fonctionnalité
   se développe sur une branche, vérifiée avec `npx tsc --noEmit` et `npm run build` avant la fusion.
+- `main` est protégée (ruleset GitHub) : les collaborateurs passent par une Pull request, relue et
+  fusionnée par Michaël seul. La CI (`.github/workflows/ci.yml`) vérifie chaque PR avec une base jetable.
 - Si le schéma a changé, le pousser sur Neon **avant** de fusionner dans `main` :
   `DATABASE_URL="<url directe Neon, sans -pooler>" npx prisma db push`.
 - Après la fusion, vérifier dans Vercel que le déploiement **Production** est bien celui du dernier commit.

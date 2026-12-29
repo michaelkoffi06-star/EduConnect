@@ -279,6 +279,22 @@ toutes ses variantes. Les autorisations accordées pendant une session (« Yes, 
 dans `.claude/settings.local.json`, personnel et ignoré par git. Le plan de l'anglais technique vit dans
 le skill personnel `technical-english-manuals` (`~/.claude/skills/`), pas dans le dépôt public.
 
+**Travail à deux** (décembre 2026) : un collaborateur, sous Windows 11 avec VS Code, peut modifier tout le
+code. Guide d'installation et de travail : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Règles :
+- **`main` protégée** par un ruleset GitHub (Settings → Rulesets) : Pull request obligatoire avec
+  1 approbation, suppression et force push interdits ; seul *Repository admin* (Michaël) est exempté, en
+  mode *Always*, ce qui garde son `git merge --ff-only` + `git push`. Michaël seul relit, fusionne (donc
+  met en ligne) et pousse le schéma sur Neon.
+- **Chacun son `.env`** à partir de `.env.example` (aucune vraie valeur) ; les secrets de production ne
+  se partagent pas. Le mot de passe de la base Docker locale vient de `POSTGRES_PASSWORD` dans `.env`
+  (il était écrit en clair dans `docker-compose.yml`, public) et le port n'écoute plus que sur
+  `127.0.0.1`. Un conteneur déjà créé garde son mot de passe : rien à changer pour `docker start`.
+- **CI sans secret réel** : sur un dépôt où d'autres peuvent pousser, quiconque pousse une branche peut
+  modifier le workflow et lire les secrets qu'il reçoit. La CI utilise donc une base PostgreSQL jetable
+  (service Docker de GitHub Actions) et des valeurs factices, et la version de Node de `.nvmrc`.
+- **Fins de ligne** : `.gitattributes` impose LF partout, pour éviter des différences fantômes entre
+  Ubuntu et Windows.
+
 ---
 
 ## 7. Limitations connues / à traiter avant mise en production

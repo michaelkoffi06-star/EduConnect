@@ -1,7 +1,9 @@
 # EduConnect CI — consignes pour Claude
 
 Plateforme de mise en relation familles ↔ instructeurs (Abidjan, Côte d'Ivoire), en ligne sur
-https://educonnect-ci.org. Fondateur et seul développeur : Michaël Koffi.
+https://educonnect-ci.org. Fondateur et développeur principal : Michaël Koffi, rejoint par un
+collaborateur (décembre 2026) qui travaille sous Windows 11 avec VS Code. Guide du collaborateur :
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 **Documentation complète et à jour : [`docs/documentation.md`](docs/documentation.md)** — la lire avant
 toute modification importante (architecture, modèle de données, choix passés, pièges déjà rencontrés).
@@ -13,12 +15,17 @@ toute modification importante (architecture, modèle de données, choix passés,
 - Michaël apprend en construisant : **expliquer clairement** chaque changement (quoi, pourquoi, quels
   fichiers), en termes simples, et définir tout terme technique nouveau. Le guide pédagogique du
   projet est `docs/guide-du-projet.md`.
-- **Ne jamais pousser sur GitHub** (`git push`) : c'est Michaël qui pousse, et qui pousse le schéma sur
-  Neon. Il fusionne lui-même dans `main` (fusion `--ff-only`).
-- **Dans Claude Code, sur le PC de Michaël (Ubuntu)** : Claude peut lire et modifier les fichiers et
-  lancer les vérifications (`npx tsc --noEmit`, `npm run build`, `git status`, `git diff`) ; chaque
-  commande qui modifie quelque chose est soumise à l'accord de Michaël. Les interdits (`git push`,
-  `prisma migrate`, lecture de `.env`) sont aussi posés dans `.claude/settings.json`.
+- **Deux personnes, un seul relecteur** : le collaborateur peut modifier tout le code (pages, API,
+  schéma, sécurité) sur ses branches, qu'il pousse lui-même puis propose par **Pull request**. **Seul
+  Michaël** relit, approuve et fusionne dans `main` (donc met en ligne), et seul lui pousse le schéma sur
+  Neon. GitHub l'impose : règle (ruleset) sur `main`, PR obligatoire avec 1 approbation, Michaël exempté.
+- **Ne jamais pousser sur GitHub** (`git push`) à la place d'un humain : chacun pousse ses branches
+  lui-même. Michaël fusionne ses propres branches dans `main` en `--ff-only`.
+- **Dans Claude Code** (PC Ubuntu de Michaël ou PC Windows du collaborateur) : Claude peut lire et
+  modifier les fichiers et lancer les vérifications (`npx tsc --noEmit`, `npm run build`, `git status`,
+  `git diff`) ; chaque commande qui modifie quelque chose est soumise à l'accord de la personne. Les
+  interdits (`git push`, `prisma migrate`, lecture de `.env`) sont aussi posés dans `.claude/settings.json`.
+  Sous Windows, le terminal de VS Code est `cmd` ou PowerShell : donner les commandes dans cette syntaxe.
 - **Ailleurs (claude.ai)** : Michaël lance lui-même les commandes : donner un patch et des commandes
   **prêtes à coller**, étape par étape, et lui demander la sortie du terminal quand il faut vérifier.
 - Anglais technique : le plan de développement (progression des chapitres, application mobile, version
@@ -68,6 +75,11 @@ bloquant (`next build` ne lance pas le lint), ne pas chercher à tout corriger a
   `USER_SESSION_SECRET`, `ADMIN_RECOVERY_KEY`, clés R2/Resend). Si un secret apparaît en clair, le
   signaler pour qu'il soit changé.
 - `create-admin-user.js` reste **local et non commité** (dans `.gitignore`).
+- Chacun a son **propre `.env` local** (modèle : `.env.example`, sans aucune vraie valeur) : les secrets de
+  production (Neon, R2, Resend, sessions) ne se partagent pas, même entre collaborateurs.
+- **CI** (`.github/workflows/ci.yml`) : jamais de secret réel. Toute personne qui peut pousser une branche
+  peut modifier ce fichier et lire ce qu'il reçoit ; la CI utilise une base PostgreSQL jetable et des
+  valeurs factices.
 - **Admin** : toute route `/api/bleSseD/**` commence par `requireRole(request, [...])`
   (`src/lib/admin-permissions.ts`). Le middleware (`src/middleware.ts`) protège `/bleSseD`, `/pedagogie`,
   `/administratif` et transmet le rôle via l'en-tête `x-admin-role`. Rôles : `SUPER_ADMIN`,
